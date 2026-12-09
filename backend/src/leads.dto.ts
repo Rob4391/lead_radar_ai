@@ -1,4 +1,14 @@
-import { IsArray, IsIn, IsNotEmpty, IsOptional, IsString, IsUrl, MaxLength } from 'class-validator';
+import { IsArray, IsIn, IsNotEmpty, IsOptional, IsString, IsUrl, Matches, MaxLength } from 'class-validator';
+
+const DRAFT_FIELDS = ['coldEmail', 'linkedinMessage', 'whatsappMessage', 'proposal'] as const;
+
+export class EditLeadDraftDto {
+    @IsIn(DRAFT_FIELDS)
+    field!: typeof DRAFT_FIELDS[number];
+
+    @IsString() @Matches(/\S/, { message: 'Draft cannot be blank.' }) @MaxLength(20000)
+    text!: string;
+}
 
 export class CollectLeadsDto {
     @IsString() @IsNotEmpty() @MaxLength(80)

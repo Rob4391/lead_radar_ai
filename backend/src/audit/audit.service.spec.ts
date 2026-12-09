@@ -22,7 +22,7 @@ describe('AuditService', () => {
         global.fetch = originalFetch;
     });
 
-    it('audits a website: old, mobile-unfriendly, with a broken link', async () => {
+    it('reports each failed link and resolves relative URLs from the final homepage', async () => {
         global.fetch = jest.fn().mockImplementation((url: string, opts?: any) => {
             if (url.includes('archive.org')) {
                 return Promise.resolve({
@@ -31,11 +31,14 @@ describe('AuditService', () => {
                 });
             }
             if (opts?.method === 'HEAD') {
-                return Promise.resolve({ status: 404 });
+                if (url.endsWith('/missing')) return Promise.resolve({ status: 404 });
+                if (url.endsWith('/offline')) return Promise.reject(new Error('network error'));
+                return Promise.resolve({ status: 200 });
             }
             return Promise.resolve({
                 ok: true,
-                text: async () => '<html><head><title>No viewport</title></head><body><a href="/broken">Broken</a></body></html>',
+                url: 'https://www.old-site.com/home/',
+                text: async () => '<a href="missing">Missing</a><a href="offline">Offline</a><a href="ok">OK</a>',
             });
         }) as any;
 
@@ -45,6 +48,10 @@ describe('AuditService', () => {
         expect(result.isOldWebsite).toBe(true);
         expect(result.mobileFriendly).toBe(false);
         expect(result.hasBrokenPages).toBe(true);
+        expect(result.brokenLinks).toEqual([
+            { sourceUrl: 'https://www.old-site.com/home/', url: 'https://www.old-site.com/home/missing', status: 404 },
+            { sourceUrl: 'https://www.old-site.com/home/', url: 'https://www.old-site.com/home/offline', status: null },
+        ]);
         expect(result.isSlowLoad).toBe(false);
     });
 
@@ -71,6 +78,7 @@ describe('AuditService', () => {
         expect(result.isOldWebsite).toBe(false);
         expect(result.mobileFriendly).toBe(true);
         expect(result.hasBrokenPages).toBe(false);
+        expect(result.brokenLinks).toEqual([]);
     });
 
     it('degrades gracefully when the homepage fetch fails', async () => {

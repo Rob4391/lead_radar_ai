@@ -52,6 +52,8 @@ Implementation: [`backend/src/scoring.ts`](backend/src/scoring.ts) · unit tests
 
 Results cache on the `Lead` row (`auditedAt` + the individual fields); pass `?force=true` to re-run. Implementation: [`backend/src/audit/`](backend/src/audit/).
 
+Broken-link findings show each URL whose HEAD check failed, the page where it was found, and the HTTP status when available. Re-audit older cached findings to populate these details.
+
 Use **Website audit issue** on the search results page to find audited leads with broken links, a failed mobile-friendly check, an older website, or slow load. New audit results update the filter immediately. CSV export includes all search results.
 
 ---

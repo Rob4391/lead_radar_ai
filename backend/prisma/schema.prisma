@@ -33,6 +33,7 @@ model Lead {
   mobileFriendly  Boolean?
   isSlowLoad      Boolean?
   hasBrokenPages  Boolean?
+  brokenLinks     Json?
   auditedAt       DateTime?
 
   listItems  ListLead[]

@@ -5,6 +5,8 @@ import { rankCompetitors } from './competitors';
 import { LeadStatus } from './lead-status';
 import { mergeActivities } from './lead-activity';
 import type { PlaceResult } from './places/places.service';
+import type { AuditResult } from './audit/audit.service';
+import type { EditLeadDraftDto } from './leads.dto';
 
 @Injectable()
 export class LeadsService implements OnModuleInit {
@@ -63,7 +65,7 @@ export class LeadsService implements OnModuleInit {
         return this.prisma.lead.findUnique({ where: { id } });
     }
 
-    async saveAudit(id: number, audit: { websiteAgeYears: number | null; isOldWebsite: boolean; mobileFriendly: boolean; isSlowLoad: boolean; hasBrokenPages: boolean }) {
+    async saveAudit(id: number, audit: AuditResult) {
         return this.prisma.lead.update({
             where: { id },
             data: { ...audit, auditedAt: new Date() },
@@ -98,6 +100,14 @@ export class LeadsService implements OnModuleInit {
 
     async saveProposal(userId: string, leadId: number, proposal: string) {
         return this.upsertActivity(userId, leadId, { proposal, proposalGeneratedAt: new Date() });
+    }
+
+    async editDraft(userId: string, leadId: number, field: EditLeadDraftDto['field'], text: string) {
+        const { count } = await this.prisma.leadActivity.updateMany({
+            where: { userId, leadId, [field]: { not: null } },
+            data: { [field]: text },
+        });
+        return count > 0;
     }
 
     async updateStatus(userId: string, leadId: number, status: LeadStatus, notes?: string) {

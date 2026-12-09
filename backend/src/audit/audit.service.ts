@@ -2,12 +2,19 @@ import { Injectable, Logger } from '@nestjs/common';
 import { classifyPerformanceScore, extractInternalLinks, hasViewportMetaTag, isSlowLoad, isWebsiteOld } from './checks';
 import { assertPublicUrl, safeFetch, UnsafeUrlError } from './safe-fetch';
 
+type BrokenLink = {
+    sourceUrl: string;
+    url: string;
+    status: number | null;
+};
+
 export interface AuditResult {
     websiteAgeYears: number | null;
     isOldWebsite: boolean;
     mobileFriendly: boolean;
     isSlowLoad: boolean;
     hasBrokenPages: boolean;
+    brokenLinks: BrokenLink[];
 }
 
 const PAGESPEED_URL = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
@@ -34,11 +41,11 @@ export class AuditService {
         }
     }
 
-    private async getHomepageHtml(website: string): Promise<string | null> {
+    private async getHomepage(website: string): Promise<{ url: string; html: string } | null> {
         try {
             const res = await safeFetch(website);
             if (!res.ok) return null;
-            return await res.text();
+            return { url: res.url || website, html: await res.text() };
         } catch (err) {
             if (err instanceof UnsafeUrlError) throw err;
             this.logger.warn(`Homepage fetch failed for ${website}: ${(err as Error).message}`);
@@ -46,17 +53,18 @@ export class AuditService {
         }
     }
 
-    private async hasBrokenInternalLinks(website: string, html: string): Promise<boolean> {
-        const links = extractInternalLinks(html, website);
-        for (const link of links) {
+    private async findBrokenInternalLinks(sourceUrl: string, html: string): Promise<BrokenLink[]> {
+        const links = extractInternalLinks(html, sourceUrl);
+        const failures = await Promise.all(links.map(async (url): Promise<BrokenLink | null> => {
             try {
-                const res = await safeFetch(link, { method: 'HEAD' });
-                if (res.status >= 400) return true;
-            } catch {
-                return true;
+                const res = await safeFetch(url, { method: 'HEAD' });
+                return res.status >= 400 ? { sourceUrl, url, status: res.status } : null;
+            } catch (err) {
+                if (err instanceof UnsafeUrlError) return null;
+                return { sourceUrl, url, status: null };
             }
-        }
-        return false;
+        }));
+        return failures.filter((link): link is BrokenLink => link !== null);
     }
 
     private async getPerformance(website: string): Promise<{ isSlow: boolean }> {
@@ -84,21 +92,22 @@ export class AuditService {
         // Fail loudly (UnsafeUrlError) instead of saving "not mobile-friendly"
         // for a site we refused to fetch.
         await assertPublicUrl(website);
-        const [ageResult, html, perf] = await Promise.all([
+        const [ageResult, homepage, perf] = await Promise.all([
             this.getWebsiteAge(website),
-            this.getHomepageHtml(website),
+            this.getHomepage(website),
             this.getPerformance(website),
         ]);
 
-        const mobileFriendly = html ? hasViewportMetaTag(html) : false;
-        const hasBrokenPages = html ? await this.hasBrokenInternalLinks(website, html) : false;
+        const mobileFriendly = homepage ? hasViewportMetaTag(homepage.html) : false;
+        const brokenLinks = homepage ? await this.findBrokenInternalLinks(homepage.url, homepage.html) : [];
 
         return {
             websiteAgeYears: ageResult.ageYears,
             isOldWebsite: ageResult.isOld,
             mobileFriendly,
             isSlowLoad: perf.isSlow,
-            hasBrokenPages,
+            hasBrokenPages: brokenLinks.length > 0,
+            brokenLinks,
         };
     }
 }

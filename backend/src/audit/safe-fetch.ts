@@ -103,6 +103,7 @@ const guardedAgent = new Agent({
 export interface SafeResponse {
     ok: boolean;
     status: number;
+    url?: string;
     text(): Promise<string>;
 }
 

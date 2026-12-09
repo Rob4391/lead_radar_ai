@@ -16,7 +16,7 @@ import { ProposalService } from './proposal/proposal.service';
 import { isLeadStatus } from './lead-status';
 import { AuthedRequest, requireAdmin, requireUserId } from './auth-context';
 import { UserThrottlerGuard } from './user-throttler.guard';
-import { CollectLeadsDto, CreateLeadDto, ScoreLeadsDto, UpdateStatusDto } from './leads.dto';
+import { CollectLeadsDto, CreateLeadDto, EditLeadDraftDto, ScoreLeadsDto, UpdateStatusDto } from './leads.dto';
 
 // LLM generation and new Places searches cost CPU time or money; audits are
 // free outbound fetches, so agencies auditing a page of results get more room.
@@ -182,6 +182,7 @@ export class LeadsController {
                 mobileFriendly: lead.mobileFriendly,
                 isSlowLoad: lead.isSlowLoad,
                 hasBrokenPages: lead.hasBrokenPages,
+                brokenLinks: lead.brokenLinks,
                 auditedAt: lead.auditedAt,
                 cached: true,
             };
@@ -220,6 +221,13 @@ export class LeadsController {
         } catch (err) {
             throw new InternalServerErrorException((err as Error).message);
         }
+    }
+
+    @Patch(':id/draft')
+    async editDraft(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: EditLeadDraftDto) {
+        const saved = await this.leadsService.editDraft(requireUserId(req), id, dto.field, dto.text);
+        if (!saved) throw new NotFoundException('Generate this draft before editing it.');
+        return { text: dto.text };
     }
 
     @Patch(':id/status')
