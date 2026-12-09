@@ -233,7 +233,9 @@ On the frontend, `middleware.ts` enforces sign-in on `/search`, `/pricing`, `/li
 
 ## Billing
 
-Pricing tiers gate the number of new searches per 30-day period (cached results don't count):
+### Current test-mode plans
+
+The current plans limit new searches per 30-day period. Cached results do not count toward the allowance.
 
 | Plan | Price | Searches/month |
 |---|---|---|
@@ -241,6 +243,17 @@ Pricing tiers gate the number of new searches per 30-day period (cached results 
 | Starter | ₹999 | 50 |
 | Growth | ₹2,999 | 250 |
 | Agency | ₹9,999 | Unlimited |
+
+### Proposed India beta pricing
+
+Test two plans with freelance web developers in India before publishing prices:
+
+| Plan | Proposed price per 30 days | New searches per 30 days |
+|---|---|---:|
+| Free | ₹0 | 10 |
+| Freelancer | ₹599 | 50 |
+
+Each fresh search can return up to 20 business listings. The Freelancer plan is for developers who want to find prospects, verify website issues, and turn the findings into editable outreach and proposals. During the private beta, measure usage and operating costs, then check whether developers are willing to pay for another 30 days. Revisit higher-priced tiers when customers need more volume or team features. The proposed pricing has yet to be implemented in checkout.
 
 Every signed-in user is granted the **Free** plan automatically on first use — no checkout, no payment. Unlike the paid tiers (which expire after 30 days and need repurchasing), Free auto-renews forever. It exists purely so the app is usable without needing a Razorpay account; `GET /billing/plans` deliberately excludes it since it isn't something to buy.
 
@@ -299,9 +312,13 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 - [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof activation, webhook activation)
 - [ ] **Week 9** — Data quality: email finding, Instagram/Facebook detection, Google rating, filter by audit problem, Google Sheets export
   - [x] Google star ratings appear on lead cards and in the CSV `rating` column for newly collected leads. Existing cached leads have a blank rating until recollected.
-- [ ] **Week 10** — Sell-ready & global: free trial, shareable audit report link, country-wise currency (USD default), one pricing model, any-country phone numbers, terms/privacy
-- [ ] **Week 11** — Team accounts, follow-up reminders
-- [ ] **Week 12** — Deploy to GCP with backups and error tracking; NestJS/Clerk upgrades
+  - [ ] Prioritize public business email and Instagram/Facebook discovery in a single homepage scan, then add Google Sheets export. CSV covers basic export in the meantime.
+- [ ] **Private cloud beta (after Week 9)** — Deploy Lead Radar to GCP with an HTTPS URL. Verify sign-in, search, audits, and export on the hosted app, then invite a small group of freelance web developers.
+- [ ] **Week 10** — Prioritize a shareable audit report link so developers can show prospects the exact issues they found. Then finish the free trial, unified pricing with country-aware currency (USD default), international phone numbers, and terms and privacy pages.
+  - [ ] **Homepage refresh (1–2 working days)** — After verifying the hosted beta, make the homepage speak directly to freelance web developers. Keep city and business category search as the primary action and add a **Try a sample** demo using clearly labeled example leads. Let visitors select a lead, inspect an example broken link, and explore an outreach draft and editable quote. Use sample data so the demo needs no sign-in or API calls. Use the existing visual style, explain the workflow in three steps, and verify the demo and live search flow on desktop and mobile before public launch.
+- [ ] **Week 11** — Prioritize follow-up reminders if beta users need help tracking outreach. Add team accounts when customers need a shared pipeline.
+- [ ] **Week 12** — Prepare the hosted app for production with backups, error tracking, NestJS/Clerk upgrades, and end-to-end verification, including live checkout.
+- [ ] **Public launch** — Publish Lead Radar after production verification is complete.
 
 ---
 
