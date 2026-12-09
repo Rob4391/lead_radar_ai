@@ -6,7 +6,7 @@ interface OutreachMessages {
     whatsappMessage: string;
 }
 
-interface AuditResult {
+export interface AuditResult {
     websiteAgeYears: number | null;
     isOldWebsite: boolean;
     mobileFriendly: boolean;
@@ -79,7 +79,11 @@ function Section({ title, icon, defaultOpen, children }: { title: string; icon: 
     );
 }
 
-export default function LeadCard({ lead }: { lead: Lead }) {
+export default function LeadCard({ lead, onAudit, hidden }: {
+    lead: Lead;
+    onAudit?: (audit: AuditResult & { auditedAt: string }) => void;
+    hidden?: boolean;
+}) {
     const initial: OutreachMessages | null =
         lead.coldEmail && lead.linkedinMessage && lead.whatsappMessage
             ? { coldEmail: lead.coldEmail, linkedinMessage: lead.linkedinMessage, whatsappMessage: lead.whatsappMessage }
@@ -177,6 +181,7 @@ export default function LeadCard({ lead }: { lead: Lead }) {
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || 'Failed to audit website.');
             setAudit(data);
+            onAudit?.(data);
         } catch (err: any) {
             setAuditError(err.message || 'Failed to audit website.');
         } finally {
@@ -284,7 +289,7 @@ export default function LeadCard({ lead }: { lead: Lead }) {
     };
 
     return (
-        <div className="rounded-xl border border-slate-100 bg-gradient-to-b from-white to-brand-50/40 p-4 shadow-sm transition hover:shadow-md">
+        <div hidden={hidden} className="rounded-xl border border-slate-100 bg-gradient-to-b from-white to-brand-50/40 p-4 shadow-sm transition hover:shadow-md">
             <div className="flex items-start justify-between gap-2">
                 <strong className="text-slate-900">{lead.name}</strong>
                 <div className="flex items-center gap-1.5">

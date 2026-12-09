@@ -182,14 +182,15 @@ export class LeadsController {
                 mobileFriendly: lead.mobileFriendly,
                 isSlowLoad: lead.isSlowLoad,
                 hasBrokenPages: lead.hasBrokenPages,
+                auditedAt: lead.auditedAt,
                 cached: true,
             };
         }
 
         try {
             const audit = await this.auditService.auditWebsite(lead.website);
-            await this.leadsService.saveAudit(lead.id, audit);
-            return { ...audit, cached: false };
+            const savedLead = await this.leadsService.saveAudit(lead.id, audit);
+            return { ...audit, auditedAt: savedLead.auditedAt, cached: false };
         } catch (err) {
             if (err instanceof UnsafeUrlError) {
                 throw new BadRequestException(err.message);
