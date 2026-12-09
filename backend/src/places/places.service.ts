@@ -8,6 +8,7 @@ export interface PlaceResult {
     phone?: string;
     website?: string;
     reviewCount?: number;
+    rating?: number;
 }
 
 @Injectable()
@@ -26,7 +27,7 @@ export class PlacesService {
                 'Content-Type': 'application/json',
                 'X-Goog-Api-Key': this.apiKey,
                 // minimal field mask to keep cost down
-                'X-Goog-FieldMask': 'places.id,places.displayName,places.nationalPhoneNumber,places.websiteUri,places.userRatingCount',
+                'X-Goog-FieldMask': 'places.id,places.displayName,places.nationalPhoneNumber,places.websiteUri,places.userRatingCount,places.rating',
             },
             body: JSON.stringify({ textQuery: `${category} in ${city}` }),
         });
@@ -46,6 +47,7 @@ export class PlacesService {
             phone: p.nationalPhoneNumber,
             website: p.websiteUri,
             reviewCount: p.userRatingCount,
+            rating: p.rating,
         }));
     }
 }

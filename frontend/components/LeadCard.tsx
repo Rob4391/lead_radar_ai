@@ -31,6 +31,8 @@ interface Lead {
     category?: string;
     website?: string;
     score?: number;
+    rating?: number | null;
+    reviewCount?: number | null;
     coldEmail?: string;
     linkedinMessage?: string;
     whatsappMessage?: string;
@@ -291,6 +293,12 @@ export default function LeadCard({ lead }: { lead: Lead }) {
                 </div>
             </div>
             <div className="mt-1 text-sm text-slate-500">{lead.category}</div>
+            {lead.rating != null && (
+                <div className="mt-1 text-sm text-slate-600">
+                    Google rating {lead.rating.toFixed(1)}/5
+                    {lead.reviewCount != null && ` (${lead.reviewCount} ${lead.reviewCount === 1 ? 'review' : 'reviews'})`}
+                </div>
+            )}
             {typeof lead.score === 'number' && (
                 <div className="mt-2 flex items-center gap-2">
                     <span className="text-xs uppercase tracking-wide text-slate-400">Opportunity</span>

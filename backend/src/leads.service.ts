@@ -4,6 +4,7 @@ import { computeOpportunityScore } from './scoring';
 import { rankCompetitors } from './competitors';
 import { LeadStatus } from './lead-status';
 import { mergeActivities } from './lead-activity';
+import type { PlaceResult } from './places/places.service';
 
 @Injectable()
 export class LeadsService implements OnModuleInit {
@@ -24,17 +25,19 @@ export class LeadsService implements OnModuleInit {
         return this.prisma.lead.create({ data: lead });
     }
 
-    async upsertFromPlace(place: { placeId: string; name?: string; phone?: string; website?: string; reviewCount?: number }, city: string, category: string) {
+    async upsertFromPlace(place: PlaceResult, city: string, category: string) {
         const score = computeOpportunityScore(place);
+        const rating = place.rating ?? null;
         return this.prisma.lead.upsert({
             where: { placeId: place.placeId },
-            update: { name: place.name, phone: place.phone, website: place.website, reviewCount: place.reviewCount, score },
+            update: { name: place.name, phone: place.phone, website: place.website, reviewCount: place.reviewCount, rating, score },
             create: {
                 placeId: place.placeId,
                 name: place.name,
                 phone: place.phone,
                 website: place.website,
                 reviewCount: place.reviewCount,
+                rating,
                 score,
                 city,
                 category,

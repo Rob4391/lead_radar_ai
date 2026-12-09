@@ -1,7 +1,7 @@
 export const LEAD_CSV_HEADER = [
     'name', 'phone', 'website', 'emails', 'urls', 'titles',
     'city', 'category', 'reviewCount', 'instagram', 'facebook', 'score',
-    'coldEmail', 'linkedinMessage', 'whatsappMessage',
+    'coldEmail', 'linkedinMessage', 'whatsappMessage', 'rating',
 ];
 
 export interface CsvLead {
@@ -14,6 +14,7 @@ export interface CsvLead {
     city?: string | null;
     category?: string | null;
     reviewCount?: number | null;
+    rating?: number | null;
     instagram?: string | null;
     facebook?: string | null;
     score?: number | null;
@@ -43,6 +44,7 @@ export function leadToCsvRow(lead: CsvLead): string {
         lead.coldEmail || '',
         lead.linkedinMessage || '',
         lead.whatsappMessage || '',
+        lead.rating ?? '',
     ];
     return fields.map(v => escapeCsvField(String(v))).join(',');
 }

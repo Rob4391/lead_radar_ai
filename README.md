@@ -294,6 +294,7 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 - [x] **Week 7** — Multi-language outreach (Hindi/Gujarati/Tamil/Marathi), Lead status tracking (New/Contacted/Replied/Won/Lost + notes), Lead Lists (save leads into named, persistent lists), UI polish pass
 - [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof activation, webhook activation)
 - [ ] **Week 9** — Data quality: email finding, Instagram/Facebook detection, Google rating, filter by audit problem, Google Sheets export
+  - [x] Google star ratings appear on lead cards and in the CSV `rating` column for newly collected leads. Existing cached leads have a blank rating until recollected.
 - [ ] **Week 10** — Sell-ready & global: free trial, shareable audit report link, country-wise currency (USD default), one pricing model, any-country phone numbers, terms/privacy
 - [ ] **Week 11** — Team accounts, follow-up reminders
 - [ ] **Week 12** — Deploy to GCP with backups and error tracking; NestJS/Clerk upgrades

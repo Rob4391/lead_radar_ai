@@ -20,6 +20,7 @@ model Lead {
   city     String?
   category String?
   reviewCount Int?
+  rating      Float?
   instagram String?
   facebook String?
   score    Float?

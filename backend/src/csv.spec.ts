@@ -12,13 +12,14 @@ describe('leadToCsvRow', () => {
             city: 'Austin',
             category: 'Restaurant',
             reviewCount: 5,
+            rating: 4.5,
             instagram: null,
             facebook: null,
             score: 90,
         });
 
         expect(row).toBe(
-            '"Joe\'s Pizza","555-1234","","a@example.com;b@example.com","https://a.com","","Austin","Restaurant","5","","","90","","",""',
+            '"Joe\'s Pizza","555-1234","","a@example.com;b@example.com","https://a.com","","Austin","Restaurant","5","","","90","","","","4.5"',
         );
     });
 
@@ -30,5 +31,7 @@ describe('leadToCsvRow', () => {
     it('header has one column per emitted field', () => {
         const row = leadToCsvRow({ name: 'x' });
         expect(row.split(',')).toHaveLength(LEAD_CSV_HEADER.length);
+        expect(LEAD_CSV_HEADER.at(-1)).toBe('rating');
+        expect(row.split(',').at(-1)).toBe('""');
     });
 });
