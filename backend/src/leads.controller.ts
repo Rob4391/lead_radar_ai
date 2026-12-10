@@ -6,7 +6,7 @@ import { InjectQueue } from '@nestjs/bull';
 import { ApiKeyGuard } from './api-key.guard';
 import { LeadsService } from './leads.service';
 import { PlacesService } from './places/places.service';
-import { LEAD_CSV_HEADER, leadToCsvRow } from './csv';
+import { LEAD_CSV_HEADER, leadExportFields, leadToCsvRow } from './csv';
 import { OutreachService } from './outreach/outreach.service';
 import { isOutreachLanguage } from './outreach/prompt';
 import { SubscriptionService } from './billing/subscription.service';
@@ -267,6 +267,12 @@ export class LeadsController {
             throw new NotFoundException(`Lead ${id} not found`);
         }
         return competitors;
+    }
+
+    @Get('export/sheets')
+    async exportSheets(@Req() req: AuthedRequest, @Query('city') city?: string, @Query('category') category?: string) {
+        const leads = await this.leadsService.withActivity(await this.leadsService.findAll({ city, category }), requireUserId(req));
+        return { rows: [LEAD_CSV_HEADER, ...leads.map(leadExportFields)] };
     }
 
     @Get('export')

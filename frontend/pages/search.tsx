@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import LeadCard, { type AuditResult } from '../components/LeadCard';
+import SheetsExportButton from '../components/SheetsExportButton';
 
 const auditFilters = {
     hasBrokenPages: { label: 'Broken links', value: true },
@@ -170,12 +171,15 @@ export default function Search() {
                                     </div>
                                 </div>
                             </div>
-                            <button className="btn disabled:cursor-not-allowed disabled:opacity-50" disabled={isLoading} onClick={() => {
-                                const q = new URLSearchParams();
-                                if (city) q.set('city', String(city));
-                                if (category) q.set('category', String(category));
-                                window.location.href = `/api/proxy/leads/export?${q.toString()}`;
-                            }}>{auditFilter ? '⬇ Export all results' : '⬇ Export CSV'}</button>
+                            <div className="flex flex-wrap items-start gap-2">
+                                <button className="btn disabled:cursor-not-allowed disabled:opacity-50" disabled={isLoading} onClick={() => {
+                                    const q = new URLSearchParams();
+                                    if (city) q.set('city', String(city));
+                                    if (category) q.set('category', String(category));
+                                    window.location.href = `/api/proxy/leads/export?${q.toString()}`;
+                                }}>{auditFilter ? '⬇ Export all results' : '⬇ Export CSV'}</button>
+                                <SheetsExportButton city={city} category={category} disabled={isLoading || Boolean(error) || leads.length === 0} />
+                            </div>
                         </div>
 
                         {!isLoading && !error && leads.length > 0 && (

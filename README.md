@@ -284,6 +284,13 @@ This is intentionally *not* Razorpay's native recurring Subscriptions API — ea
 | `RAZORPAY_WEBHOOK_SECRET` | backend | Verifies `POST /billing/webhook` signatures (set when the webhook is created in the Razorpay dashboard) |
 | `PAGESPEED_API_KEY` | backend | Optional — enables the audit's slow-load check via Google PageSpeed Insights |
 | `BACKEND_URL` | frontend | Where `/api/proxy/*` forwards requests |
+| `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID` | frontend | Optional Google OAuth web client ID for Sheets export |
+
+### Google Sheets export setup
+
+Enable the Google Sheets API in the Google Cloud project that owns the OAuth client. Configure the OAuth consent screen and create a **Web application** client. Add `http://localhost:3000` to its authorized JavaScript origins for local testing, and add your Google account as a test user if the consent screen is in external testing mode. Add the client ID to `frontend/.env.local` as `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID`, then restart the frontend.
+
+From search results, select **Export to Google Sheets**, approve access, and select **Open spreadsheet**. Each export creates a spreadsheet in the selected Google account with all results for that city and category, including your own outreach drafts. An audit filter only changes which leads are visible on the page. The export requests Google's per-file `drive.file` scope.
 
 See [`backend/.env.example`](backend/.env.example).
 
@@ -313,7 +320,7 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 - [ ] **Week 9** — Data quality: email finding, Instagram/Facebook detection, Google rating, filter by audit problem, Google Sheets export
   - [x] Google star ratings appear on lead cards and in the CSV `rating` column for newly collected leads. Existing cached leads have a blank rating until recollected.
   - [x] Run audit or Re-audit to find publicly listed emails and Instagram/Facebook profile links on the business homepage. Discovered contacts appear on the lead card and in CSV exports.
-  - [ ] Add Google Sheets export. CSV covers basic export in the meantime.
+  - [x] Export search results to a new Google Sheet with the same columns as CSV. Configure the Google OAuth client to enable the button.
 - [ ] **Private cloud beta (after Week 9)** — Deploy Lead Radar to GCP with an HTTPS URL. Verify sign-in, search, audits, and export on the hosted app, then invite a small group of freelance web developers.
 - [ ] **Week 10** — Prioritize a shareable audit report link so developers can show prospects the exact issues they found. Then finish the free trial, unified pricing with country-aware currency (USD default), international phone numbers, and terms and privacy pages.
   - [ ] **Homepage search and demo** — After verifying the hosted beta, lead with the city and business category search. Add a **Try a sample** demo where visitors can select a sample lead, inspect a failed link, and edit an example outreach draft and quote without signing in or calling live APIs. Explain the workflow in three steps and repeat the free-search action near the footer.

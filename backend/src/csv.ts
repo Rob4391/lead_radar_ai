@@ -27,8 +27,8 @@ function escapeCsvField(value: string): string {
     return `"${value.replace(/\n/g, ' ').replace(/"/g, '""')}"`;
 }
 
-export function leadToCsvRow(lead: CsvLead): string {
-    const fields = [
+export function leadExportFields(lead: CsvLead): (string | number)[] {
+    return [
         lead.name || '',
         lead.phone || '',
         lead.website || '',
@@ -46,5 +46,8 @@ export function leadToCsvRow(lead: CsvLead): string {
         lead.whatsappMessage || '',
         lead.rating ?? '',
     ];
-    return fields.map(v => escapeCsvField(String(v))).join(',');
+}
+
+export function leadToCsvRow(lead: CsvLead): string {
+    return leadExportFields(lead).map(v => escapeCsvField(String(v))).join(',');
 }
