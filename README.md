@@ -326,6 +326,6 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 
 ## License
 
-Reaction artwork includes [Google Noto Emoji vectors](https://github.com/googlefonts/noto-emoji) under the [Apache 2.0 license](frontend/public/reactions/noto/LICENSE.txt), [Google Noto Animated Emoji](https://googlefonts.github.io/noto-emoji-animation/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and community emotes served by [BetterTTV](https://betterttv.com/emotes).
+Reaction artwork includes [Google Noto Emoji vectors](https://github.com/googlefonts/noto-emoji) under the [Apache 2.0 license](frontend/public/reactions/noto/LICENSE.txt), [Google Noto Animated Emoji](https://googlefonts.github.io/noto-emoji-animation/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and public community emotes from [BetterTTV](https://betterttv.com/emotes), [Emoji.gg](https://emoji.gg/emoji/182109-pepeperfect), [Emotes.io](https://emotes.io/discord), and [Discord Directory](https://discord.directory/emojis/pepewave-8782).
 
 MIT — see [`LICENSE`](LICENSE).

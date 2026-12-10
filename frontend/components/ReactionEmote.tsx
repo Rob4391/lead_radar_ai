@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-type ReactionAsset = string | { glyph: string; animated: string } | { glyph: string; emoteId: string };
+type ReactionAsset = string | { glyph: string; animated?: string; still?: string } | { glyph: string; emoteId: string };
 
 function noto(code: string, glyph: string): ReactionAsset {
     return { glyph, animated: `https://fonts.gstatic.com/s/e/notoemoji/latest/${code}/512.webp` };
@@ -10,14 +10,29 @@ function community(id: string, glyph: string): ReactionAsset {
     return { glyph, emoteId: id };
 }
 
+const pepeWave = {
+    glyph: '💬',
+    animated: 'https://cdn.discordapp.com/emojis/811945561661898782.gif',
+    still: 'https://cdn.discordapp.com/emojis/811945561661898782.png',
+};
+
 const reactionPools = {
-    opportunity: ['🎯', '⭐', '🔦', noto('1f4a1', '💡')],
-    outreach: ['📣', '💬', '🤝', community('5b77ac3af7bddc567b1d5fb2', '🎧')],
+    opportunity: ['🎯', '⭐', '🔦', noto('1f4a1', '💡'), community('5d38aaa592fc550c2d5996b8', '⭐')],
+    outreach: [
+        '📣', '💬', '🤝', community('5b77ac3af7bddc567b1d5fb2', '🎧'),
+        { glyph: '💬', animated: 'https://emotes.io/discord-emoji/pepe_chatting.gif' }, pepeWave,
+    ],
     write: ['✍️', '⌨️', '📝', community('5ba6d5ba6ee0c23989d52b10', '⌨️')],
-    message: ['💬', '✉️', '📨', '🗨️'],
-    audit: ['🔍', '🕵️', '🔎', noto('1f440', '👀'), community('5d7eefb7c0652668c9e4d394', '🔍')],
+    message: ['💬', '✉️', '📨', '🗨️', pepeWave],
+    audit: [
+        '🔍', '🕵️', '🔎', noto('1f440', '👀'), community('5d7eefb7c0652668c9e4d394', '🔍'),
+        { glyph: '🔎', still: 'https://cdn3.emoji.gg/emojis/7350-pepeinspect.png' },
+    ],
     proposal: ['📄', '📑', '🧾', '💼'],
-    competition: ['📊', '🏁', '🏆', noto('1f4c8', '📈')],
+    competition: [
+        '📊', '🏁', '🏆', noto('1f4c8', '📈'),
+        { glyph: '🏆', still: 'https://cdn3.emoji.gg/emojis/182109-pepeperfect.png' },
+    ],
     notes: ['📝', '🏷️', '📌', '✏️'],
     lists: ['📋', '🗂️', '📁', noto('2705', '✅')],
 } as const;
@@ -109,8 +124,10 @@ export function ReactionEmote({ reaction, size = 20, group = 0, animate = false 
     const { playing, selection } = useContext(ReactionMotion);
     const [failedSources, setFailedSources] = useState<string[]>([]);
     const pool = reactionPools[reaction];
-    const selected = selection && pool[(selection[reaction] + group) % pool.length];
-    const isAnimated = playing && (animate || Boolean(selected && typeof selected !== 'string'));
+    const selected: ReactionAsset | null = selection && pool[(selection[reaction] + group) % pool.length];
+    const hasAnimation = selected && typeof selected !== 'string' &&
+        ('emoteId' in selected || Boolean(selected.animated));
+    const isAnimated = playing && (animate || hasAnimation);
     const glyph = typeof selected === 'string' ? selected : selected?.glyph;
     const vector = glyph ? `/reactions/noto/${glyph.codePointAt(0)?.toString(16)}.svg` : undefined;
     let preferred = vector;
@@ -119,8 +136,8 @@ export function ReactionEmote({ reaction, size = 20, group = 0, animate = false 
             const resolution = size > 24 ? '3x' : '2x';
             const file = isAnimated ? `${resolution}.gif` : `static/${resolution}.webp`;
             preferred = `https://cdn.betterttv.net/emote/${selected.emoteId}/${file}`;
-        } else if (isAnimated) {
-            preferred = selected.animated;
+        } else {
+            preferred = (isAnimated ? selected.animated ?? selected.still : selected.still) ?? vector;
         }
     }
     const source = [preferred, vector].find(asset => asset && !failedSources.includes(asset));
