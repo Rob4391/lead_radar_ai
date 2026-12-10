@@ -7,6 +7,7 @@
 
   [![CI](https://github.com/Rob4391/lead_radar_ai/actions/workflows/ci-prisma-backend.yml/badge.svg)](https://github.com/Rob4391/lead_radar_ai/actions/workflows/ci-prisma-backend.yml)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+  [Licenses and credits](#licenses-and-credits)
   [![Node](https://img.shields.io/badge/node-20.x-339933?logo=node.js&logoColor=white)](backend/package.json)
   [![Next.js](https://img.shields.io/badge/frontend-Next.js%2016-black?logo=next.js)](frontend/package.json)
   [![NestJS](https://img.shields.io/badge/backend-NestJS%2010-E0234E?logo=nestjs&logoColor=white)](backend/package.json)
@@ -298,6 +299,10 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 
 ## Roadmap
 
+<img src="https://cdn.betterttv.net/emote/5d38aaa592fc550c2d5996b8/2x.gif" width="24" height="24" alt="" /> **75% complete** · 9 of 12 weeks done
+
+`█████████░░░` **3 weeks remaining** · Week 10 is in progress.
+
 - [x] **Week 1** — Landing page, auth, search UI, database
 - [x] **Week 2** — Data collection pipeline, lead database
 - [x] **Week 3** — Opportunity scoring, CSV export
@@ -319,8 +324,22 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 
 ---
 
-## License
+## Licenses and credits
 
-Reaction artwork includes [Google Noto Emoji vectors](https://github.com/googlefonts/noto-emoji) under the [Apache 2.0 license](frontend/public/reactions/noto/LICENSE.txt), [Google Noto Animated Emoji](https://googlefonts.github.io/noto-emoji-animation/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and public community emotes from [BetterTTV](https://betterttv.com/emotes), [Emoji.gg](https://emoji.gg/emoji/182109-pepeperfect), [Emotes.io](https://emotes.io/discord), and [Discord Directory](https://discord.directory/emojis/pepewave-8782).
+| Material | Copyright and license |
+| --- | --- |
+| Lead Radar AI code and documentation | Copyright © 2026, as stated in the [MIT license](LICENSE). |
+| India city and town dataset | Copyright © 2026 Kalyan Gupta. Adapted from [Indian Cities Data](https://github.com/kalyangupta12/indian-cities-data/tree/ce94ea75b7afdadac76de78dce4286ed11bdf82f) for the location picker. [MIT notice](frontend/data/india-cities.LICENSE.txt). |
+| Bundled Noto Emoji vectors | Copyright © 2013 Google, Inc. [Noto Emoji source](https://github.com/googlefonts/noto-emoji) · [Apache 2.0 notice](frontend/public/reactions/noto/LICENSE.txt). |
+| Animated Noto Emoji | Artwork by Google. Lead Radar displays the hosted animations. [Source](https://googlefonts.github.io/noto-emoji-animation/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
 
-MIT — see [`LICENSE`](LICENSE).
+### Community emote credits
+
+The README and app display externally hosted community emotes. The links below identify their sources. Reuse terms for individual community emotes have not been verified.
+
+- **BetterTTV** · [Opportunity and roadmap](https://betterttv.com/emotes/5d38aaa592fc550c2d5996b8), [audit](https://betterttv.com/emotes/5d7eefb7c0652668c9e4d394), [Sheets export](https://betterttv.com/emotes/59f06613ba7cdd47e9a4cad2), [outreach](https://betterttv.com/emotes/5b77ac3af7bddc567b1d5fb2), and [writing](https://betterttv.com/emotes/5ba6d5ba6ee0c23989d52b10).
+- **Emoji.gg** · [PepeInspect](https://cdn3.emoji.gg/emojis/7350-pepeinspect.png) and [PepePerfect](https://emoji.gg/emoji/182109-pepeperfect).
+- **Emotes.io** · [Pepe Chatting](https://emotes.io/discord-emoji/pepe_chatting.gif).
+- **Discord Directory** · [PepeWave](https://discord.directory/emojis/pepewave-8782).
+
+Frontend and backend dependencies carry their own license notices in their packages. The lockfiles record the versions used by [the frontend](frontend/package-lock.json) and [the backend](backend/package-lock.json).
