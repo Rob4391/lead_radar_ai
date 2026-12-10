@@ -45,7 +45,7 @@ export default function Home() {
                         <p className="mt-1 text-sm text-slate-500">Every lead is scored 0-100 on how weak its online presence is, so you call the hottest ones first.</p>
                     </div>
                     <div className="card">
-                        <div className="mb-2 flex"><ReactionEmote reaction="outreach" size={44} /></div>
+                        <div className="mb-2 flex"><ReactionEmote reaction="outreach" size={44} animate /></div>
                         <h3 className="font-semibold text-slate-900">AI outreach & proposals</h3>
                         <p className="mt-1 text-sm text-slate-500">Generate a cold email, LinkedIn message, and WhatsApp text in English or a regional language — plus a scope + pricing proposal built on a real website audit.</p>
                     </div>

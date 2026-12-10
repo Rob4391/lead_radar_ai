@@ -436,7 +436,8 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                         disabled={isGenerating}
                         onClick={() => generate(false)}
                     >
-                        {isGenerating ? 'Writing outreach…' : <><ReactionEmote reaction="write" size={18} group={lead.id} />Generate outreach</>}
+                        <ReactionEmote reaction="write" size={18} group={lead.id} animate={isGenerating} />
+                        {isGenerating ? 'Writing outreach…' : 'Generate outreach'}
                     </button>
                 )}
 

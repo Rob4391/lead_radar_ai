@@ -100,12 +100,14 @@ export function ReactionMotionToggle() {
     );
 }
 
-export function ReactionEmote({ reaction, size = 20, group = 0 }: {
+export function ReactionEmote({ reaction, size = 20, group = 0, animate = false }: {
     reaction: Reaction;
     size?: number;
     group?: number;
+    animate?: boolean;
 }) {
     const { playing, selection } = useContext(ReactionMotion);
+    const isAnimated = playing && animate;
     const [failedSources, setFailedSources] = useState<string[]>([]);
     const pool = reactionPools[reaction];
     const selected = selection && pool[(selection[reaction] + group) % pool.length];
@@ -115,9 +117,9 @@ export function ReactionEmote({ reaction, size = 20, group = 0 }: {
     if (selected && typeof selected !== 'string') {
         if ('emoteId' in selected) {
             const resolution = size > 24 ? '3x' : '2x';
-            const file = playing ? `${resolution}.gif` : `static/${resolution}.webp`;
+            const file = isAnimated ? `${resolution}.gif` : `static/${resolution}.webp`;
             preferred = `https://cdn.betterttv.net/emote/${selected.emoteId}/${file}`;
-        } else if (playing) {
+        } else if (isAnimated) {
             preferred = selected.animated;
         }
     }
@@ -129,7 +131,7 @@ export function ReactionEmote({ reaction, size = 20, group = 0 }: {
             {source ? (
                 <img src={source} alt="" onError={() => setFailedSources(current => [...current, source])}
                     width={size} height={size} loading="lazy" decoding="async" referrerPolicy="no-referrer"
-                    className={`block h-full w-full object-contain ${playing && source === vector ? 'reaction-pop' : ''}`} />
+                    className={`block h-full w-full object-contain ${isAnimated && source === vector ? 'reaction-pop' : ''}`} />
             ) : (
                 <span>{glyph}</span>
             )}
