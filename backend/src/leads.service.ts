@@ -5,7 +5,7 @@ import { rankCompetitors } from './competitors';
 import { LeadStatus } from './lead-status';
 import { mergeActivities } from './lead-activity';
 import type { PlaceResult } from './places/places.service';
-import type { AuditResult } from './audit/audit.service';
+import type { AuditService } from './audit/audit.service';
 import type { EditLeadDraftDto } from './leads.dto';
 
 @Injectable()
@@ -65,10 +65,22 @@ export class LeadsService implements OnModuleInit {
         return this.prisma.lead.findUnique({ where: { id } });
     }
 
-    async saveAudit(id: number, audit: AuditResult) {
+    async saveAudit(lead: { id: number; website: string | null; emails: string[] }, result: Awaited<ReturnType<AuditService['auditWebsite']>>) {
+        const { contacts, ...audit } = result;
+        const { emails = [], instagram, facebook } = contacts ?? {};
+        const mergedEmails = new Map(lead.emails.map(email => [email.toLowerCase(), email]));
+        for (const email of emails) {
+            if (!mergedEmails.has(email.toLowerCase())) mergedEmails.set(email.toLowerCase(), email);
+        }
         return this.prisma.lead.update({
-            where: { id },
-            data: { ...audit, auditedAt: new Date() },
+            where: { id: lead.id, website: lead.website },
+            data: {
+                ...audit,
+                ...(emails.length ? { emails: [...mergedEmails.values()] } : {}),
+                ...(instagram ? { instagram } : {}),
+                ...(facebook ? { facebook } : {}),
+                auditedAt: new Date(),
+            },
         });
     }
 

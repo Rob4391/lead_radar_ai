@@ -183,15 +183,30 @@ export class LeadsController {
                 isSlowLoad: lead.isSlowLoad,
                 hasBrokenPages: lead.hasBrokenPages,
                 brokenLinks: lead.brokenLinks,
+                emails: lead.emails,
+                instagram: lead.instagram,
+                facebook: lead.facebook,
                 auditedAt: lead.auditedAt,
                 cached: true,
             };
         }
 
         try {
-            const audit = await this.auditService.auditWebsite(lead.website);
-            const savedLead = await this.leadsService.saveAudit(lead.id, audit);
-            return { ...audit, auditedAt: savedLead.auditedAt, cached: false };
+            const result = await this.auditService.auditWebsite(lead.website);
+            const savedLead = await this.leadsService.saveAudit(lead, result);
+            return {
+                websiteAgeYears: savedLead.websiteAgeYears,
+                isOldWebsite: savedLead.isOldWebsite,
+                mobileFriendly: savedLead.mobileFriendly,
+                isSlowLoad: savedLead.isSlowLoad,
+                hasBrokenPages: savedLead.hasBrokenPages,
+                brokenLinks: savedLead.brokenLinks,
+                emails: savedLead.emails,
+                instagram: savedLead.instagram,
+                facebook: savedLead.facebook,
+                auditedAt: savedLead.auditedAt,
+                cached: false,
+            };
         } catch (err) {
             if (err instanceof UnsafeUrlError) {
                 throw new BadRequestException(err.message);

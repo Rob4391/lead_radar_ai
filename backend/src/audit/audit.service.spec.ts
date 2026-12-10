@@ -68,7 +68,19 @@ describe('AuditService', () => {
             }
             return Promise.resolve({
                 ok: true,
-                text: async () => '<html><head><meta name="viewport" content="width=device-width"></head><body><a href="/pricing">Pricing</a></body></html>',
+                text: async () => [
+                    '<head><meta name="viewport" content="width=device-width"></head>',
+                    '<script>const email = "hidden@example.com";</script>',
+                    '<!-- <a href="https://instagram.com/hidden">Hidden</a> -->',
+                    '<a href="/pricing">Pricing</a>',
+                    '<a href="mailto:sales%40example.com?subject=Hello">Email</a>',
+                    'SALES@example.com or info&#64;example.com',
+                    '<a href="https://instagram.com/p/123/">Post</a>',
+                    '<a href="https://instagram.com.example.net/wrong">Unrelated</a>',
+                    '<a href=//instagram.com/example?tracking=1>Instagram</a>',
+                    '<a href="https://facebook.com/sharer.php?u=example.com">Share</a>',
+                    '<a href="https://m.facebook.com/profile.php?id=123&amp;ref=footer">Facebook</a>',
+                ].join('\n'),
             });
         }) as any;
 
@@ -79,6 +91,12 @@ describe('AuditService', () => {
         expect(result.mobileFriendly).toBe(true);
         expect(result.hasBrokenPages).toBe(false);
         expect(result.brokenLinks).toEqual([]);
+        expect(result.contacts).toEqual({
+            emails: ['sales@example.com', 'info@example.com'],
+            instagram: 'https://www.instagram.com/example',
+            facebook: 'https://www.facebook.com/profile.php?id=123',
+        });
+        expect(global.fetch).toHaveBeenCalledTimes(3);
     });
 
     it('degrades gracefully when the homepage fetch fails', async () => {
@@ -95,6 +113,7 @@ describe('AuditService', () => {
         expect(result.mobileFriendly).toBe(false);
         expect(result.hasBrokenPages).toBe(false);
         expect(result.websiteAgeYears).toBeNull();
+        expect(result.contacts).toBeUndefined();
     });
 
     it('strips the scheme before querying Wayback, since it only reliably matches bare URLs', async () => {

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { classifyPerformanceScore, extractInternalLinks, hasViewportMetaTag, isSlowLoad, isWebsiteOld } from './checks';
+import { extractHomepageContacts } from './homepage-contacts';
 import { assertPublicUrl, safeFetch, UnsafeUrlError } from './safe-fetch';
 
 type BrokenLink = {
@@ -88,7 +89,7 @@ export class AuditService {
         }
     }
 
-    async auditWebsite(website: string): Promise<AuditResult> {
+    async auditWebsite(website: string): Promise<AuditResult & { contacts?: ReturnType<typeof extractHomepageContacts> }> {
         // Fail loudly (UnsafeUrlError) instead of saving "not mobile-friendly"
         // for a site we refused to fetch.
         await assertPublicUrl(website);
@@ -108,6 +109,7 @@ export class AuditService {
             isSlowLoad: perf.isSlow,
             hasBrokenPages: brokenLinks.length > 0,
             brokenLinks,
+            contacts: homepage ? extractHomepageContacts(homepage.html, homepage.url) : undefined,
         };
     }
 }

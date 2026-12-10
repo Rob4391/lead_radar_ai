@@ -12,7 +12,13 @@ interface BrokenLink {
     status: number | null;
 }
 
-export interface AuditResult {
+interface LeadContacts {
+    emails?: string[];
+    instagram?: string | null;
+    facebook?: string | null;
+}
+
+export interface AuditResult extends LeadContacts {
     websiteAgeYears: number | null;
     isOldWebsite: boolean;
     mobileFriendly: boolean;
@@ -30,7 +36,7 @@ interface Competitor {
     facebook?: string | null;
 }
 
-interface Lead {
+interface Lead extends LeadContacts {
     id: number;
     name?: string;
     phone?: string;
@@ -227,6 +233,9 @@ export default function LeadCard({ lead, onAudit, hidden }: {
     const [audit, setAudit] = useState<AuditResult | null>(initialAudit);
     const [isAuditing, setIsAuditing] = useState(false);
     const [auditError, setAuditError] = useState('');
+    const emails = audit?.emails ?? lead.emails ?? [];
+    const instagram = audit?.instagram ?? lead.instagram;
+    const facebook = audit?.facebook ?? lead.facebook;
 
     const runAudit = async (force = false) => {
         setIsAuditing(true);
@@ -377,6 +386,21 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                 <a className="mt-3 inline-block text-sm font-medium text-brand-700 hover:underline" href={lead.website} target="_blank" rel="noreferrer">
                     {lead.website}
                 </a>
+            )}
+            {(emails.length > 0 || instagram || facebook) && (
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-brand-700">
+                    {emails.map(email => (
+                        <a className="break-all hover:underline" key={email} href={'mailto:' + encodeURIComponent(email).replace('%40', '@')}>
+                            {email}
+                        </a>
+                    ))}
+                    {instagram?.startsWith('https://www.instagram.com/') && (
+                        <a className="hover:underline" href={instagram} target="_blank" rel="noreferrer">Instagram</a>
+                    )}
+                    {facebook?.startsWith('https://www.facebook.com/') && (
+                        <a className="hover:underline" href={facebook} target="_blank" rel="noreferrer">Facebook</a>
+                    )}
+                </div>
             )}
 
             <Section title="Outreach" icon="✨" defaultOpen>
