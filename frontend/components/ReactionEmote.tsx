@@ -107,10 +107,10 @@ export function ReactionEmote({ reaction, size = 20, group = 0, animate = false 
     animate?: boolean;
 }) {
     const { playing, selection } = useContext(ReactionMotion);
-    const isAnimated = playing && animate;
     const [failedSources, setFailedSources] = useState<string[]>([]);
     const pool = reactionPools[reaction];
     const selected = selection && pool[(selection[reaction] + group) % pool.length];
+    const isAnimated = playing && (animate || Boolean(selected && typeof selected !== 'string'));
     const glyph = typeof selected === 'string' ? selected : selected?.glyph;
     const vector = glyph ? `/reactions/noto/${glyph.codePointAt(0)?.toString(16)}.svg` : undefined;
     let preferred = vector;
