@@ -6,8 +6,7 @@
   **Find local businesses that need marketing help — before your competitors do.**
 
   [![CI](https://github.com/Rob4391/lead_radar_ai/actions/workflows/ci-prisma-backend.yml/badge.svg)](https://github.com/Rob4391/lead_radar_ai/actions/workflows/ci-prisma-backend.yml)
-  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-  [Licenses and credits](#licenses-and-credits)
+  [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
   [![Node](https://img.shields.io/badge/node-20.x-339933?logo=node.js&logoColor=white)](backend/package.json)
   [![Next.js](https://img.shields.io/badge/frontend-Next.js%2016-black?logo=next.js)](frontend/package.json)
   [![NestJS](https://img.shields.io/badge/backend-NestJS%2010-E0234E?logo=nestjs&logoColor=white)](backend/package.json)
@@ -19,7 +18,7 @@ Lead Radar searches a city + category (e.g. *"Ahmedabad" + "Dentist"*), pulls ev
 
 ---
 
-## How scoring works <img src="https://cdn.betterttv.net/emote/5d38aaa592fc550c2d5996b8/2x.gif" width="24" height="24" alt="" />
+## 🎯 How scoring works
 
 Every lead gets an **Opportunity Score (0–100)** — higher means an easier sale:
 
@@ -40,7 +39,7 @@ Implementation: [`backend/src/scoring.ts`](backend/src/scoring.ts) · unit tests
 
 ---
 
-## Online Presence Audit <img src="https://cdn.betterttv.net/emote/5d7eefb7c0652668c9e4d394/2x.gif" width="24" height="24" alt="" />
+## 🔍 Online Presence Audit
 
 `POST /leads/:id/audit` checks a lead's actual website for concrete, pitchable problems — all free, no headless browser:
 
@@ -276,7 +275,7 @@ This is intentionally *not* Razorpay's native recurring Subscriptions API — ea
 | `BACKEND_URL` | frontend | Where `/api/proxy/*` forwards requests |
 | `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID` | frontend | Optional Google OAuth web client ID for Sheets export |
 
-### Google Sheets export setup <img src="https://cdn.betterttv.net/emote/59f06613ba7cdd47e9a4cad2/2x.gif" width="24" height="24" alt="" />
+### 📊 Google Sheets export setup
 
 Enable the Google Sheets API in the Google Cloud project that owns the OAuth client. Configure the OAuth consent screen and create a **Web application** client. Add `http://localhost:3000` to its authorized JavaScript origins for local testing, and add your Google account as a test user if the consent screen is in external testing mode. Add the client ID to `frontend/.env.local` as `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID`, then restart the frontend.
 
@@ -299,9 +298,11 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 
 ## Roadmap
 
-<img src="https://cdn.betterttv.net/emote/5d38aaa592fc550c2d5996b8/2x.gif" width="24" height="24" alt="" /> **75% complete** · 9 of 12 weeks done
+**🗺️ 75% complete** · 9 of 12 weeks done
 
-`█████████░░░` **3 weeks remaining** · Week 10 is in progress.
+🟩🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜
+
+**3 weeks remaining** · Week 10 is in progress.
 
 - [x] **Week 1** — Landing page, auth, search UI, database
 - [x] **Week 2** — Data collection pipeline, lead database
@@ -335,9 +336,9 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 
 ### Community emote credits
 
-The README and app display externally hosted community emotes. The links below identify their sources. Reuse terms for individual community emotes have not been verified.
+The app displays externally hosted community emotes. The links below identify their sources. Reuse terms for individual community emotes have not been verified.
 
-- **BetterTTV** · [Opportunity and roadmap](https://betterttv.com/emotes/5d38aaa592fc550c2d5996b8), [audit](https://betterttv.com/emotes/5d7eefb7c0652668c9e4d394), [Sheets export](https://betterttv.com/emotes/59f06613ba7cdd47e9a4cad2), [outreach](https://betterttv.com/emotes/5b77ac3af7bddc567b1d5fb2), and [writing](https://betterttv.com/emotes/5ba6d5ba6ee0c23989d52b10).
+- **BetterTTV** · [Opportunity scoring](https://betterttv.com/emotes/5d38aaa592fc550c2d5996b8), [audit](https://betterttv.com/emotes/5d7eefb7c0652668c9e4d394), [outreach](https://betterttv.com/emotes/5b77ac3af7bddc567b1d5fb2), and [writing](https://betterttv.com/emotes/5ba6d5ba6ee0c23989d52b10).
 - **Emoji.gg** · [PepeInspect](https://cdn3.emoji.gg/emojis/7350-pepeinspect.png) and [PepePerfect](https://emoji.gg/emoji/182109-pepeperfect).
 - **Emotes.io** · [Pepe Chatting](https://emotes.io/discord-emoji/pepe_chatting.gif).
 - **Discord Directory** · [PepeWave](https://discord.directory/emojis/pepewave-8782).
