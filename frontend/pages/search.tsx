@@ -1,16 +1,37 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import LeadCard from '../components/LeadCard';
+import LeadCard, { type AuditResult } from '../components/LeadCard';
+import SheetsExportButton from '../components/SheetsExportButton';
+
+const auditFilters = {
+    hasBrokenPages: { label: 'Broken links', value: true },
+    mobileFriendly: { label: 'Mobile-friendly check failed', value: false },
+    isOldWebsite: { label: 'Older website', value: true },
+    isSlowLoad: { label: 'Slow load', value: true },
+};
+
+type AuditFilter = '' | keyof typeof auditFilters;
+type SearchLead = React.ComponentProps<typeof LeadCard>['lead'];
+
+function matchesAuditFilter(lead: SearchLead, filter: AuditFilter) {
+    return !filter || (Boolean(lead.auditedAt) && lead[filter] === auditFilters[filter].value);
+}
 
 export default function Search() {
     const router = useRouter();
     const { city, category } = router.query;
-    const [leads, setLeads] = useState<any[]>([]);
+    const [leads, setLeads] = useState<SearchLead[]>([]);
+    const [auditFilter, setAuditFilter] = useState<AuditFilter>('');
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
     const [limitReached, setLimitReached] = useState(false);
     const [usage, setUsage] = useState<any>(null);
+    const visibleCount = leads.filter(lead => matchesAuditFilter(lead, auditFilter)).length;
+
+    const updateAudit = (id: number, audit: AuditResult & { auditedAt: string }) => {
+        setLeads(current => current.map(lead => lead.id === id ? { ...lead, ...audit } : lead));
+    };
 
     useEffect(() => {
         fetch('/api/proxy/billing/status').then(r => (r.ok ? r.json() : null)).then(setUsage).catch(() => { });
@@ -145,16 +166,38 @@ export default function Search() {
                                 </div>
                                 <div>
                                     <div className="text-xs uppercase tracking-wide text-slate-400">Results</div>
-                                    <div className="font-semibold text-slate-900">{leads.length}</div>
+                                    <div className="font-semibold text-slate-900">
+                                        {auditFilter ? `${visibleCount} of ${leads.length}` : leads.length}
+                                    </div>
                                 </div>
                             </div>
-                            <button className="btn disabled:cursor-not-allowed disabled:opacity-50" disabled={isLoading} onClick={() => {
-                                const q = new URLSearchParams();
-                                if (city) q.set('city', String(city));
-                                if (category) q.set('category', String(category));
-                                window.location.href = `/api/proxy/leads/export?${q.toString()}`;
-                            }}>⬇ Export CSV</button>
+                            <div className="flex flex-wrap items-start gap-2">
+                                <button className="btn disabled:cursor-not-allowed disabled:opacity-50" disabled={isLoading} onClick={() => {
+                                    const q = new URLSearchParams();
+                                    if (city) q.set('city', String(city));
+                                    if (category) q.set('category', String(category));
+                                    window.location.href = `/api/proxy/leads/export?${q.toString()}`;
+                                }}>{auditFilter ? '⬇ Export all results' : '⬇ Export CSV'}</button>
+                                <SheetsExportButton city={city} category={category} disabled={isLoading || Boolean(error) || leads.length === 0} />
+                            </div>
                         </div>
+
+                        {!isLoading && !error && leads.length > 0 && (
+                            <div className="mt-4">
+                                <label htmlFor="audit-filter" className="block text-sm font-medium text-slate-700">Website audit issue</label>
+                                <select
+                                    id="audit-filter"
+                                    className="mt-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                                    value={auditFilter}
+                                    onChange={event => setAuditFilter(event.target.value as AuditFilter)}
+                                >
+                                    <option value="">All leads</option>
+                                    {Object.entries(auditFilters).map(([value, filter]) => (
+                                        <option value={value} key={value}>{filter.label}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
 
                         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {isLoading && (
@@ -177,8 +220,18 @@ export default function Search() {
                                     No leads yet — try a broader search.
                                 </div>
                             )}
-                            {!isLoading && !error && leads.map((l, i) => (
-                                <LeadCard lead={l} key={l.id ?? i} />
+                            {!isLoading && !error && auditFilter && leads.length > 0 && visibleCount === 0 && (
+                                <div className="col-span-full rounded-xl border border-dashed border-slate-200 p-8 text-center text-slate-500">
+                                    No audited leads match this issue. Choose All leads to run more audits.
+                                </div>
+                            )}
+                            {!isLoading && !error && leads.map(lead => (
+                                <LeadCard
+                                    key={lead.id}
+                                    lead={lead}
+                                    hidden={!matchesAuditFilter(lead, auditFilter)}
+                                    onAudit={audit => updateAudit(lead.id, audit)}
+                                />
                             ))}
                         </div>
                     </div>

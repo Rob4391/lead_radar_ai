@@ -31,6 +31,7 @@ describe('PlacesService', () => {
                         nationalPhoneNumber: '555-1234',
                         websiteUri: 'https://joesdentist.com',
                         userRatingCount: 42,
+                        rating: 4.7,
                     },
                 ],
             }),
@@ -39,6 +40,9 @@ describe('PlacesService', () => {
         const service = new PlacesService();
         const results = await service.searchPlaces('Austin', 'dentist');
 
+        const request = (global.fetch as jest.Mock).mock.calls[0][1];
+        expect(request.headers['X-Goog-FieldMask'].split(',')).toContain('places.rating');
+
         expect(results).toEqual([
             {
                 placeId: 'place-1',
@@ -46,6 +50,7 @@ describe('PlacesService', () => {
                 phone: '555-1234',
                 website: 'https://joesdentist.com',
                 reviewCount: 42,
+                rating: 4.7,
             },
         ]);
     });

@@ -52,6 +52,10 @@ Implementation: [`backend/src/scoring.ts`](backend/src/scoring.ts) · unit tests
 
 Results cache on the `Lead` row (`auditedAt` + the individual fields); pass `?force=true` to re-run. Implementation: [`backend/src/audit/`](backend/src/audit/).
 
+Broken-link findings show each URL whose HEAD check failed, the page where it was found, and the HTTP status when available. Re-audit older cached findings to populate these details.
+
+Use **Website audit issue** on the search results page to find audited leads with broken links, a failed mobile-friendly check, an older website, or slow load. New audit results update the filter immediately. CSV export includes all search results.
+
 ---
 
 ## Architecture
@@ -229,7 +233,9 @@ On the frontend, `middleware.ts` enforces sign-in on `/search`, `/pricing`, `/li
 
 ## Billing
 
-Pricing tiers gate the number of new searches per 30-day period (cached results don't count):
+### Current test-mode plans
+
+The current plans limit new searches per 30-day period. Cached results do not count toward the allowance.
 
 | Plan | Price | Searches/month |
 |---|---|---|
@@ -237,6 +243,17 @@ Pricing tiers gate the number of new searches per 30-day period (cached results 
 | Starter | ₹999 | 50 |
 | Growth | ₹2,999 | 250 |
 | Agency | ₹9,999 | Unlimited |
+
+### Proposed India beta pricing
+
+Test two plans with freelance web developers in India before publishing prices:
+
+| Plan | Proposed price per 30 days | New searches per 30 days |
+|---|---|---:|
+| Free | ₹0 | 10 |
+| Freelancer | ₹599 | 50 |
+
+Each fresh search can return up to 20 business listings. The Freelancer plan is for developers who want to find prospects, verify website issues, and turn the findings into editable outreach and proposals. During the private beta, measure usage and operating costs, then check whether developers are willing to pay for another 30 days. Revisit higher-priced tiers when customers need more volume or team features. The proposed pricing has yet to be implemented in checkout.
 
 Every signed-in user is granted the **Free** plan automatically on first use — no checkout, no payment. Unlike the paid tiers (which expire after 30 days and need repurchasing), Free auto-renews forever. It exists purely so the app is usable without needing a Razorpay account; `GET /billing/plans` deliberately excludes it since it isn't something to buy.
 
@@ -267,6 +284,13 @@ This is intentionally *not* Razorpay's native recurring Subscriptions API — ea
 | `RAZORPAY_WEBHOOK_SECRET` | backend | Verifies `POST /billing/webhook` signatures (set when the webhook is created in the Razorpay dashboard) |
 | `PAGESPEED_API_KEY` | backend | Optional — enables the audit's slow-load check via Google PageSpeed Insights |
 | `BACKEND_URL` | frontend | Where `/api/proxy/*` forwards requests |
+| `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID` | frontend | Optional Google OAuth web client ID for Sheets export |
+
+### Google Sheets export setup
+
+Enable the Google Sheets API in the Google Cloud project that owns the OAuth client. Configure the OAuth consent screen and create a **Web application** client. Add `http://localhost:3000` to its authorized JavaScript origins for local testing, and add your Google account as a test user if the consent screen is in external testing mode. Add the client ID to `frontend/.env.local` as `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID`, then restart the frontend.
+
+From search results, select **Export to Google Sheets**, approve access, and select **Open spreadsheet**. Each export creates a spreadsheet in the selected Google account with all results for that city and category, including your own outreach drafts. An audit filter only changes which leads are visible on the page. The export requests Google's per-file `drive.file` scope.
 
 See [`backend/.env.example`](backend/.env.example).
 
@@ -294,9 +318,19 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 - [x] **Week 7** — Multi-language outreach (Hindi/Gujarati/Tamil/Marathi), Lead status tracking (New/Contacted/Replied/Won/Lost + notes), Lead Lists (save leads into named, persistent lists), UI polish pass
 - [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof activation, webhook activation)
 - [ ] **Week 9** — Data quality: email finding, Instagram/Facebook detection, Google rating, filter by audit problem, Google Sheets export
-- [ ] **Week 10** — Sell-ready & global: free trial, shareable audit report link, country-wise currency (USD default), one pricing model, any-country phone numbers, terms/privacy
-- [ ] **Week 11** — Team accounts, follow-up reminders
-- [ ] **Week 12** — Deploy to GCP with backups and error tracking; NestJS/Clerk upgrades
+  - [x] Google star ratings appear on lead cards and in the CSV `rating` column for newly collected leads. Existing cached leads have a blank rating until recollected.
+  - [x] Run audit or Re-audit to find publicly listed emails and Instagram/Facebook profile links on the business homepage. Discovered contacts appear on the lead card and in CSV exports.
+  - [x] Export search results to a new Google Sheet with the same columns as CSV. Configure the Google OAuth client to enable the button.
+- [ ] **Private cloud beta (after Week 9)** — Deploy Lead Radar to GCP with an HTTPS URL. Verify sign-in, search, audits, and export on the hosted app, then invite a small group of freelance web developers.
+- [ ] **Week 10** — Prioritize a shareable audit report link so developers can show prospects the exact issues they found. Then finish the free trial, unified pricing with country-aware currency (USD default), international phone numbers, and terms and privacy pages.
+  - [ ] **Homepage search and demo** — After verifying the hosted beta, lead with the city and business category search. Add a **Try a sample** demo where visitors can select a sample lead, inspect a failed link, and edit an example outreach draft and quote without signing in or calling live APIs. Explain the workflow in three steps and repeat the free-search action near the footer.
+  - [ ] **Light and dark themes** — Put a theme toggle in the header, use the device preference on first visit, and remember the visitor's choice. Apply Lead Radar's teal palette across the homepage, search, lists, and pricing. Verify contrast and keyboard access on desktop and mobile.
+  - [ ] **Sample results preview** — Show a clearly labeled demo results table below the homepage search, with the sample city and category, result count, and a sample CSV download. Include business name, website, Google rating, opportunity score, and audit findings. Add public email when discovery is available. Selecting a row opens its sample audit, outreach, and proposal. Use a compact layout on mobile and explain that live searches are available on the Free plan without a payment card.
+  - [ ] **Comparison, pricing, and navigation** — Add a compact feature comparison with sourced claims, Free and Freelancer pricing cards tied to the published plans, an FAQ, and footer links for product, docs, and support. Add help content for the core workflow. Introduce a monthly/yearly selector when both billing options are available.
+  - [ ] **Customer proof and resources** — Publish testimonials from beta users with their permission. Add guides, update notes, lead-list pages, and affiliate information as the supporting content and programs become available.
+- [ ] **Week 11** — Prioritize follow-up reminders if beta users need help tracking outreach. Add team accounts when customers need a shared pipeline.
+- [ ] **Week 12** — Prepare the hosted app for production with backups, error tracking, NestJS/Clerk upgrades, and end-to-end verification, including live checkout.
+- [ ] **Public launch** — Publish Lead Radar after production verification is complete.
 
 ---
 

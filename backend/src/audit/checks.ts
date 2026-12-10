@@ -29,15 +29,30 @@ export function classifyPerformanceScore(score: number | null, threshold = 0.5):
     return score < threshold;
 }
 
+export function* anchorHrefs(html: string): Generator<string> {
+    const tags = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title)\b(?:"[^"]*"|'[^']*'|[^'">])*?>[\s\S]*?(?:<\/\1\s*>|$)|<[a-z](?:"[^"]*"|'[^']*'|[^'">])*?>/gi;
+    const attributes = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
+    for (const [tag] of html.matchAll(tags)) {
+        if (!/^<a[\s>]/i.test(tag)) continue;
+        const href = Array.from(tag.slice(2, -1).matchAll(attributes)).find(([, name]) => name.toLowerCase() === 'href');
+        if (!href) continue;
+        const value = (href[2] ?? href[3] ?? href[4] ?? '').trim();
+        if (!value || /["'<>]|&(?:quot|apos|lt|gt|#(?:34|39|60|62)|#x(?:22|27|3c|3e));/i.test(value)) continue;
+        yield value.replace(/&(?:amp|#38|#x26);/gi, '&');
+    }
+}
+
 export function extractInternalLinks(html: string, baseUrl: string, limit = 5): string[] {
-    const hrefRegex = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
     const base = new URL(baseUrl);
+    base.hash = '';
     const links = new Set<string>();
-    let match: RegExpExecArray | null;
-    while ((match = hrefRegex.exec(html)) !== null && links.size < limit) {
+    for (const href of anchorHrefs(html)) {
+        if (links.size >= limit) break;
         try {
-            const resolved = new URL(match[1] ?? match[2] ?? match[3], base);
-            if (resolved.hostname === base.hostname && resolved.href !== base.href) {
+            const resolved = new URL(href, base);
+            resolved.hash = '';
+            if ((resolved.protocol === 'http:' || resolved.protocol === 'https:') &&
+                resolved.hostname === base.hostname && !resolved.username && !resolved.password && resolved.href !== base.href) {
                 links.add(resolved.href);
             }
         } catch {

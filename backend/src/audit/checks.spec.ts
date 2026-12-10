@@ -88,6 +88,21 @@ describe('extractInternalLinks', () => {
         const links = extractInternalLinks(html, 'https://example.com', 2);
         expect(links).toHaveLength(2);
     });
+
+    it('checks navigation links and skips escaped markup, assets, and fragment-only links', () => {
+        const html = `
+            <link href=/assets.css>
+            <script>const markup = '<a href=/fake>Fake</a>'</script>
+            <!-- <a href=/comment>Comment</a> -->
+            <div data-template="&lt;a href=&quot;/fake&quot;&gt;">Example</div>
+            <a data-href=/fake href=&quot;/garbled&quot;>Garbled</a>
+            <a href=#services>Services</a>
+            <a href="/booking?type=spa&amp;day=mon#form">Book</a>
+        `;
+        expect(extractInternalLinks(html, 'https://example.com/')).toEqual([
+            'https://example.com/booking?type=spa&day=mon',
+        ]);
+    });
 });
 
 describe('extractInternalLinks (attribute variants)', () => {

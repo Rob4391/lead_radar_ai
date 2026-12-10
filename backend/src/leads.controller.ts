@@ -6,7 +6,7 @@ import { InjectQueue } from '@nestjs/bull';
 import { ApiKeyGuard } from './api-key.guard';
 import { LeadsService } from './leads.service';
 import { PlacesService } from './places/places.service';
-import { LEAD_CSV_HEADER, leadToCsvRow } from './csv';
+import { LEAD_CSV_HEADER, leadExportFields, leadToCsvRow } from './csv';
 import { OutreachService } from './outreach/outreach.service';
 import { isOutreachLanguage } from './outreach/prompt';
 import { SubscriptionService } from './billing/subscription.service';
@@ -16,7 +16,7 @@ import { ProposalService } from './proposal/proposal.service';
 import { isLeadStatus } from './lead-status';
 import { AuthedRequest, requireAdmin, requireUserId } from './auth-context';
 import { UserThrottlerGuard } from './user-throttler.guard';
-import { CollectLeadsDto, CreateLeadDto, ScoreLeadsDto, UpdateStatusDto } from './leads.dto';
+import { CollectLeadsDto, CreateLeadDto, EditLeadDraftDto, ScoreLeadsDto, UpdateStatusDto } from './leads.dto';
 
 // LLM generation and new Places searches cost CPU time or money; audits are
 // free outbound fetches, so agencies auditing a page of results get more room.
@@ -182,14 +182,31 @@ export class LeadsController {
                 mobileFriendly: lead.mobileFriendly,
                 isSlowLoad: lead.isSlowLoad,
                 hasBrokenPages: lead.hasBrokenPages,
+                brokenLinks: lead.brokenLinks,
+                emails: lead.emails,
+                instagram: lead.instagram,
+                facebook: lead.facebook,
+                auditedAt: lead.auditedAt,
                 cached: true,
             };
         }
 
         try {
-            const audit = await this.auditService.auditWebsite(lead.website);
-            await this.leadsService.saveAudit(lead.id, audit);
-            return { ...audit, cached: false };
+            const result = await this.auditService.auditWebsite(lead.website);
+            const savedLead = await this.leadsService.saveAudit(lead, result);
+            return {
+                websiteAgeYears: savedLead.websiteAgeYears,
+                isOldWebsite: savedLead.isOldWebsite,
+                mobileFriendly: savedLead.mobileFriendly,
+                isSlowLoad: savedLead.isSlowLoad,
+                hasBrokenPages: savedLead.hasBrokenPages,
+                brokenLinks: savedLead.brokenLinks,
+                emails: savedLead.emails,
+                instagram: savedLead.instagram,
+                facebook: savedLead.facebook,
+                auditedAt: savedLead.auditedAt,
+                cached: false,
+            };
         } catch (err) {
             if (err instanceof UnsafeUrlError) {
                 throw new BadRequestException(err.message);
@@ -221,6 +238,13 @@ export class LeadsController {
         }
     }
 
+    @Patch(':id/draft')
+    async editDraft(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: EditLeadDraftDto) {
+        const saved = await this.leadsService.editDraft(requireUserId(req), id, dto.field, dto.text);
+        if (!saved) throw new NotFoundException('Generate this draft before editing it.');
+        return { text: dto.text };
+    }
+
     @Patch(':id/status')
     async updateStatus(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: UpdateStatusDto) {
         const userId = requireUserId(req);
@@ -243,6 +267,12 @@ export class LeadsController {
             throw new NotFoundException(`Lead ${id} not found`);
         }
         return competitors;
+    }
+
+    @Get('export/sheets')
+    async exportSheets(@Req() req: AuthedRequest, @Query('city') city?: string, @Query('category') category?: string) {
+        const leads = await this.leadsService.withActivity(await this.leadsService.findAll({ city, category }), requireUserId(req));
+        return { rows: [LEAD_CSV_HEADER, ...leads.map(leadExportFields)] };
     }
 
     @Get('export')

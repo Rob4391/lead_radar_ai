@@ -6,12 +6,25 @@ interface OutreachMessages {
     whatsappMessage: string;
 }
 
-interface AuditResult {
+interface BrokenLink {
+    sourceUrl: string;
+    url: string;
+    status: number | null;
+}
+
+interface LeadContacts {
+    emails?: string[];
+    instagram?: string | null;
+    facebook?: string | null;
+}
+
+export interface AuditResult extends LeadContacts {
     websiteAgeYears: number | null;
     isOldWebsite: boolean;
     mobileFriendly: boolean;
     isSlowLoad: boolean;
     hasBrokenPages: boolean;
+    brokenLinks?: BrokenLink[] | null;
 }
 
 interface Competitor {
@@ -23,7 +36,7 @@ interface Competitor {
     facebook?: string | null;
 }
 
-interface Lead {
+interface Lead extends LeadContacts {
     id: number;
     name?: string;
     phone?: string;
@@ -31,6 +44,8 @@ interface Lead {
     category?: string;
     website?: string;
     score?: number;
+    rating?: number | null;
+    reviewCount?: number | null;
     coldEmail?: string;
     linkedinMessage?: string;
     whatsappMessage?: string;
@@ -39,6 +54,7 @@ interface Lead {
     mobileFriendly?: boolean;
     isSlowLoad?: boolean;
     hasBrokenPages?: boolean;
+    brokenLinks?: BrokenLink[] | null;
     auditedAt?: string | null;
     proposal?: string | null;
     proposalGeneratedAt?: string | null;
@@ -62,6 +78,43 @@ const TABS: { key: keyof OutreachMessages; label: string }[] = [
     { key: 'whatsappMessage', label: 'WhatsApp' },
 ];
 
+function DraftEditor({ label, initialText, onSave, onCancel }: {
+    label: string;
+    initialText: string;
+    onSave: (text: string) => Promise<void>;
+    onCancel: () => void;
+}) {
+    const [text, setText] = useState(initialText);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+
+    return (
+        <form className="mt-2" onSubmit={async event => {
+            event.preventDefault();
+            if (saving || !text.trim()) return;
+            setSaving(true);
+            setError('');
+            try {
+                await onSave(text);
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to save draft.');
+                setSaving(false);
+            }
+        }}>
+            <textarea aria-label={label} rows={8} maxLength={20000} disabled={saving} value={text}
+                onChange={event => setText(event.target.value)}
+                className="w-full rounded-lg border border-slate-200 p-2 text-xs text-slate-700" />
+            {error && <p role="alert" className="mt-1 text-xs text-red-600">{error}</p>}
+            <div className="mt-2 flex gap-3 text-xs font-medium">
+                <button type="submit" className="text-brand-700 disabled:opacity-50" disabled={saving || !text.trim()}>
+                    {saving ? 'Saving…' : 'Save'}
+                </button>
+                <button type="button" className="text-slate-500" disabled={saving} onClick={onCancel}>Cancel</button>
+            </div>
+        </form>
+    );
+}
+
 // Each lead action lives in its own collapsed-by-default section so a card
 // with all five features generated doesn't turn into a wall of text - the
 // summary row alone tells you what's available before you open anything.
@@ -77,7 +130,18 @@ function Section({ title, icon, defaultOpen, children }: { title: string; icon: 
     );
 }
 
-export default function LeadCard({ lead }: { lead: Lead }) {
+function emailLink(email: string): string | undefined {
+    const parts = /^([^@]+)@([^@]+)$/.exec(email);
+    if (!parts) return undefined;
+    const [, localPart, domain] = parts;
+    return `mailto:${encodeURIComponent(localPart)}@${encodeURIComponent(domain)}`;
+}
+
+export default function LeadCard({ lead, onAudit, hidden }: {
+    lead: Lead;
+    onAudit?: (audit: AuditResult & { auditedAt: string }) => void;
+    hidden?: boolean;
+}) {
     const initial: OutreachMessages | null =
         lead.coldEmail && lead.linkedinMessage && lead.whatsappMessage
             ? { coldEmail: lead.coldEmail, linkedinMessage: lead.linkedinMessage, whatsappMessage: lead.whatsappMessage }
@@ -89,6 +153,19 @@ export default function LeadCard({ lead }: { lead: Lead }) {
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
     const [language, setLanguage] = useState('english');
+    const [editingOutreach, setEditingOutreach] = useState(false);
+    const [editingProposal, setEditingProposal] = useState(false);
+
+    const saveDraft = async (field: keyof OutreachMessages | 'proposal', text: string) => {
+        const res = await fetch(`/api/proxy/leads/${lead.id}/draft`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ field, text }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || data.error || 'Failed to save draft.');
+        return data.text as string;
+    };
 
     const [status, setStatus] = useState<LeadStatus>(lead.status ?? 'NEW');
     const [notes, setNotes] = useState(lead.notes ?? '');
@@ -157,11 +234,15 @@ export default function LeadCard({ lead }: { lead: Lead }) {
             mobileFriendly: Boolean(lead.mobileFriendly),
             isSlowLoad: Boolean(lead.isSlowLoad),
             hasBrokenPages: Boolean(lead.hasBrokenPages),
+            brokenLinks: lead.brokenLinks,
         }
         : null;
     const [audit, setAudit] = useState<AuditResult | null>(initialAudit);
     const [isAuditing, setIsAuditing] = useState(false);
     const [auditError, setAuditError] = useState('');
+    const emails = audit?.emails ?? lead.emails ?? [];
+    const instagram = audit?.instagram ?? lead.instagram;
+    const facebook = audit?.facebook ?? lead.facebook;
 
     const runAudit = async (force = false) => {
         setIsAuditing(true);
@@ -175,6 +256,7 @@ export default function LeadCard({ lead }: { lead: Lead }) {
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || 'Failed to audit website.');
             setAudit(data);
+            onAudit?.(data);
         } catch (err: any) {
             setAuditError(err.message || 'Failed to audit website.');
         } finally {
@@ -188,6 +270,7 @@ export default function LeadCard({ lead }: { lead: Lead }) {
     const [proposalCopied, setProposalCopied] = useState(false);
 
     const generateProposal = async (force = false) => {
+        if (force && !window.confirm('Replace the saved proposal with a new draft?')) return;
         setIsGeneratingProposal(true);
         setProposalError('');
         try {
@@ -248,6 +331,7 @@ export default function LeadCard({ lead }: { lead: Lead }) {
         : null;
 
     const generate = async (force = false) => {
+        if (force && !window.confirm('Replace the saved email, LinkedIn, and WhatsApp drafts?')) return;
         setIsGenerating(true);
         setError('');
         try {
@@ -282,7 +366,7 @@ export default function LeadCard({ lead }: { lead: Lead }) {
     };
 
     return (
-        <div className="rounded-xl border border-slate-100 bg-gradient-to-b from-white to-brand-50/40 p-4 shadow-sm transition hover:shadow-md">
+        <div hidden={hidden} className="rounded-xl border border-slate-100 bg-gradient-to-b from-white to-brand-50/40 p-4 shadow-sm transition hover:shadow-md">
             <div className="flex items-start justify-between gap-2">
                 <strong className="text-slate-900">{lead.name}</strong>
                 <div className="flex items-center gap-1.5">
@@ -291,6 +375,12 @@ export default function LeadCard({ lead }: { lead: Lead }) {
                 </div>
             </div>
             <div className="mt-1 text-sm text-slate-500">{lead.category}</div>
+            {lead.rating != null && (
+                <div className="mt-1 text-sm text-slate-600">
+                    Google rating {lead.rating.toFixed(1)}/5
+                    {lead.reviewCount != null && ` (${lead.reviewCount} ${lead.reviewCount === 1 ? 'review' : 'reviews'})`}
+                </div>
+            )}
             {typeof lead.score === 'number' && (
                 <div className="mt-2 flex items-center gap-2">
                     <span className="text-xs uppercase tracking-wide text-slate-400">Opportunity</span>
@@ -303,6 +393,21 @@ export default function LeadCard({ lead }: { lead: Lead }) {
                 <a className="mt-3 inline-block text-sm font-medium text-brand-700 hover:underline" href={lead.website} target="_blank" rel="noreferrer">
                     {lead.website}
                 </a>
+            )}
+            {(emails.length > 0 || instagram || facebook) && (
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-brand-700">
+                    {emails.map(email => (
+                        <a className="break-all hover:underline" key={email} href={emailLink(email)}>
+                            {email}
+                        </a>
+                    ))}
+                    {instagram?.startsWith('https://www.instagram.com/') && (
+                        <a className="hover:underline" href={instagram} target="_blank" rel="noreferrer">Instagram</a>
+                    )}
+                    {facebook?.startsWith('https://www.facebook.com/') && (
+                        <a className="hover:underline" href={facebook} target="_blank" rel="noreferrer">Facebook</a>
+                    )}
+                </div>
             )}
 
             <Section title="Outreach" icon="✨" defaultOpen>
@@ -336,6 +441,7 @@ export default function LeadCard({ lead }: { lead: Lead }) {
                             {TABS.map(tab => (
                                 <button
                                     key={tab.key}
+                                    disabled={editingOutreach}
                                     onClick={() => setActiveTab(tab.key)}
                                     className={`rounded-md px-2 py-1 text-xs font-medium transition ${activeTab === tab.key ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                                 >
@@ -343,26 +449,39 @@ export default function LeadCard({ lead }: { lead: Lead }) {
                                 </button>
                             ))}
                         </div>
-                        <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-xs text-slate-700">
-                            {messages[activeTab]}
-                        </p>
-                        <div className="mt-2 flex items-center justify-between">
-                            <button className="text-xs font-medium text-brand-700 hover:underline" onClick={copyActive}>
-                                {copied ? 'Copied!' : 'Copy'}
-                            </button>
-                            <button className="text-xs font-medium text-slate-400 hover:text-slate-600" disabled={isGenerating} onClick={() => generate(true)}>
-                                {isGenerating ? 'Regenerating…' : 'Regenerate'}
-                            </button>
-                        </div>
-                        {whatsappLink && (
-                            <a
-                                className="mt-2 block w-full rounded-lg bg-emerald-500 px-3 py-1.5 text-center text-sm font-medium text-white transition hover:bg-emerald-600"
-                                href={whatsappLink}
-                                target="_blank"
-                                rel="noreferrer"
-                            >
-                                💬 Send on WhatsApp
-                            </a>
+                        {editingOutreach ? (
+                            <DraftEditor label="Edit outreach draft" initialText={messages[activeTab]}
+                                onCancel={() => setEditingOutreach(false)}
+                                onSave={async text => {
+                                    const saved = await saveDraft(activeTab, text);
+                                    setMessages(current => current && { ...current, [activeTab]: saved });
+                                    setEditingOutreach(false);
+                                }} />
+                        ) : (
+                            <>
+                                <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-xs text-slate-700">
+                                    {messages[activeTab]}
+                                </p>
+                                <div className="mt-2 flex items-center justify-between">
+                                    <button className="text-xs font-medium text-brand-700 hover:underline" onClick={copyActive}>
+                                        {copied ? 'Copied!' : 'Copy'}
+                                    </button>
+                                    <button className="text-xs font-medium text-brand-700 hover:underline" disabled={isGenerating} onClick={() => setEditingOutreach(true)}>Edit</button>
+                                    <button className="text-xs font-medium text-slate-400 hover:text-slate-600" disabled={isGenerating} onClick={() => generate(true)}>
+                                        {isGenerating ? 'Regenerating…' : 'Regenerate'}
+                                    </button>
+                                </div>
+                                {whatsappLink && (
+                                    <a
+                                        className="mt-2 block w-full rounded-lg bg-emerald-500 px-3 py-1.5 text-center text-sm font-medium text-white transition hover:bg-emerald-600"
+                                        href={whatsappLink}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        💬 Send on WhatsApp
+                                    </a>
+                                )}
+                            </>
                         )}
                     </div>
                 )}
@@ -401,6 +520,19 @@ export default function LeadCard({ lead }: { lead: Lead }) {
                                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-700">No issues found</span>
                                 )}
                             </div>
+                            {audit.brokenLinks?.length ? (
+                                <ul aria-label="Broken link details" className="mt-2 space-y-2 text-xs text-slate-600">
+                                    {audit.brokenLinks.map(link => (
+                                        <li key={link.url} className="break-all rounded-md bg-slate-50 p-2">
+                                            <p className="font-medium text-slate-700">{link.url}</p>
+                                            <p>{link.status == null ? 'No HTTP response' : `HTTP ${link.status}`}</p>
+                                            <p>Found on {link.sourceUrl}</p>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : audit.hasBrokenPages && (
+                                <p className="mt-2 text-xs text-slate-600">Re-audit to see which links failed.</p>
+                            )}
                             <button className="mt-2 text-xs font-medium text-slate-400 hover:text-slate-600" disabled={isAuditing} onClick={() => runAudit(true)}>
                                 {isAuditing ? 'Re-auditing…' : 'Re-audit'}
                             </button>
@@ -420,7 +552,14 @@ export default function LeadCard({ lead }: { lead: Lead }) {
                     </button>
                 )}
                 {proposalError && <p className="mt-2 text-xs text-red-600">{proposalError}</p>}
-                {proposal && (
+                {proposal && (editingProposal ? (
+                    <DraftEditor label="Edit proposal" initialText={proposal}
+                        onCancel={() => setEditingProposal(false)}
+                        onSave={async text => {
+                            setProposal(await saveDraft('proposal', text));
+                            setEditingProposal(false);
+                        }} />
+                ) : (
                     <div>
                         <p className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-xs text-slate-700">
                             {proposal}
@@ -429,12 +568,13 @@ export default function LeadCard({ lead }: { lead: Lead }) {
                             <button className="text-xs font-medium text-brand-700 hover:underline" onClick={copyProposal}>
                                 {proposalCopied ? 'Copied!' : 'Copy'}
                             </button>
+                            <button className="text-xs font-medium text-brand-700 hover:underline" disabled={isGeneratingProposal} onClick={() => setEditingProposal(true)}>Edit</button>
                             <button className="text-xs font-medium text-slate-400 hover:text-slate-600" disabled={isGeneratingProposal} onClick={() => generateProposal(true)}>
                                 {isGeneratingProposal ? 'Regenerating…' : 'Regenerate'}
                             </button>
                         </div>
                     </div>
-                )}
+                ))}
             </Section>
 
             <Section title="Competitors" icon="📊">

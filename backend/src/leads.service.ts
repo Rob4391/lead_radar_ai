@@ -4,6 +4,9 @@ import { computeOpportunityScore } from './scoring';
 import { rankCompetitors } from './competitors';
 import { LeadStatus } from './lead-status';
 import { mergeActivities } from './lead-activity';
+import type { PlaceResult } from './places/places.service';
+import type { AuditService } from './audit/audit.service';
+import type { EditLeadDraftDto } from './leads.dto';
 
 @Injectable()
 export class LeadsService implements OnModuleInit {
@@ -24,17 +27,19 @@ export class LeadsService implements OnModuleInit {
         return this.prisma.lead.create({ data: lead });
     }
 
-    async upsertFromPlace(place: { placeId: string; name?: string; phone?: string; website?: string; reviewCount?: number }, city: string, category: string) {
+    async upsertFromPlace(place: PlaceResult, city: string, category: string) {
         const score = computeOpportunityScore(place);
+        const rating = place.rating ?? null;
         return this.prisma.lead.upsert({
             where: { placeId: place.placeId },
-            update: { name: place.name, phone: place.phone, website: place.website, reviewCount: place.reviewCount, score },
+            update: { name: place.name, phone: place.phone, website: place.website, reviewCount: place.reviewCount, rating, score },
             create: {
                 placeId: place.placeId,
                 name: place.name,
                 phone: place.phone,
                 website: place.website,
                 reviewCount: place.reviewCount,
+                rating,
                 score,
                 city,
                 category,
@@ -60,10 +65,22 @@ export class LeadsService implements OnModuleInit {
         return this.prisma.lead.findUnique({ where: { id } });
     }
 
-    async saveAudit(id: number, audit: { websiteAgeYears: number | null; isOldWebsite: boolean; mobileFriendly: boolean; isSlowLoad: boolean; hasBrokenPages: boolean }) {
+    async saveAudit(lead: { id: number; website: string | null; emails: string[] }, result: Awaited<ReturnType<AuditService['auditWebsite']>>) {
+        const { contacts, ...audit } = result;
+        const { emails = [], instagram, facebook } = contacts ?? {};
+        const mergedEmails = new Map(lead.emails.map(email => [email.toLowerCase(), email]));
+        for (const email of emails) {
+            if (!mergedEmails.has(email.toLowerCase())) mergedEmails.set(email.toLowerCase(), email);
+        }
         return this.prisma.lead.update({
-            where: { id },
-            data: { ...audit, auditedAt: new Date() },
+            where: { id: lead.id, website: lead.website },
+            data: {
+                ...audit,
+                ...(emails.length ? { emails: [...mergedEmails.values()] } : {}),
+                ...(instagram ? { instagram } : {}),
+                ...(facebook ? { facebook } : {}),
+                auditedAt: new Date(),
+            },
         });
     }
 
@@ -95,6 +112,14 @@ export class LeadsService implements OnModuleInit {
 
     async saveProposal(userId: string, leadId: number, proposal: string) {
         return this.upsertActivity(userId, leadId, { proposal, proposalGeneratedAt: new Date() });
+    }
+
+    async editDraft(userId: string, leadId: number, field: EditLeadDraftDto['field'], text: string) {
+        const { count } = await this.prisma.leadActivity.updateMany({
+            where: { userId, leadId, [field]: { not: null } },
+            data: { [field]: text },
+        });
+        return count > 0;
     }
 
     async updateStatus(userId: string, leadId: number, status: LeadStatus, notes?: string) {
