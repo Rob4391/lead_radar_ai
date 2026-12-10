@@ -130,6 +130,13 @@ function Section({ title, icon, defaultOpen, children }: { title: string; icon: 
     );
 }
 
+function emailLink(email: string): string | undefined {
+    const parts = /^([^@]+)@([^@]+)$/.exec(email);
+    if (!parts) return undefined;
+    const [, localPart, domain] = parts;
+    return `mailto:${encodeURIComponent(localPart)}@${encodeURIComponent(domain)}`;
+}
+
 export default function LeadCard({ lead, onAudit, hidden }: {
     lead: Lead;
     onAudit?: (audit: AuditResult & { auditedAt: string }) => void;
@@ -390,7 +397,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
             {(emails.length > 0 || instagram || facebook) && (
                 <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-brand-700">
                     {emails.map(email => (
-                        <a className="break-all hover:underline" key={email} href={'mailto:' + encodeURIComponent(email).replace('%40', '@')}>
+                        <a className="break-all hover:underline" key={email} href={emailLink(email)}>
                             {email}
                         </a>
                     ))}
