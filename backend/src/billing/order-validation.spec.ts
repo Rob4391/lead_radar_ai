@@ -17,6 +17,11 @@ describe('resolvePaidPlan', () => {
         expect(resolvePaidPlan(order({ amount: String(PLAN_CONFIG.STARTER.priceInPaise) })).plan).toBe('STARTER');
     });
 
+    it('verifies a Freelancer order at the configured price', () => {
+        const freelancer = order({ amount: 59900, notes: { plan: 'FREELANCER', userId: 'user_a' } });
+        expect(resolvePaidPlan(freelancer, 'user_a')).toEqual({ plan: 'FREELANCER', userId: 'user_a', amount: 59900 });
+    });
+
     it('rejects an order paid at a cheaper plan price but labelled as a dearer plan', () => {
         const tampered = order({ notes: { plan: 'AGENCY', userId: 'user_a' } }); // amount is still STARTER's
         expect(() => resolvePaidPlan(tampered, 'user_a')).toThrow(OrderMismatchError);

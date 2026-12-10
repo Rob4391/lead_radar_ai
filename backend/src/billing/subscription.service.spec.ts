@@ -148,6 +148,13 @@ describe('SubscriptionService', () => {
     describe('activateFromPayment', () => {
         const payment = { orderId: 'order_pay1', paymentId: 'pay_1', userId: 'user_p', plan: 'GROWTH' as const, amount: 299900 };
 
+        it('grants 50 searches after a Freelancer payment', async () => {
+            await service.activateFromPayment({ ...payment, plan: 'FREELANCER', amount: 59900 });
+            expect(await service.getStatus('user_p')).toMatchObject({
+                plan: 'FREELANCER', planLabel: 'Freelancer', status: 'ACTIVE', searchLimit: 50, remaining: 50,
+            });
+        });
+
         it('activates the plan and records the payment', async () => {
             const result = await service.activateFromPayment(payment);
             expect(result.alreadyProcessed).toBe(false);

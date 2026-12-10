@@ -58,9 +58,11 @@ export class SubscriptionService {
     async getStatus(userId: string) {
         const raw = await this.getOrCreate(userId);
         const sub = await this.syncPeriod(raw);
-        const limit = sub.plan ? PLAN_CONFIG[sub.plan as Plan].searchLimit : 0;
+        const config = sub.plan ? PLAN_CONFIG[sub.plan] : undefined;
+        const limit = config ? config.searchLimit : 0;
         return {
             plan: sub.plan,
+            planLabel: config?.label,
             status: sub.status,
             searchesThisPeriod: sub.searchesThisPeriod,
             searchLimit: limit,

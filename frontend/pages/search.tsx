@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import LeadCard, { type AuditResult } from '../components/LeadCard';
 import SheetsExportButton from '../components/SheetsExportButton';
+import { ReactionEmote } from '../components/ReactionEmote';
 
 const auditFilters = {
     hasBrokenPages: { label: 'Broken links', value: true },
@@ -28,6 +29,7 @@ export default function Search() {
     const [limitReached, setLimitReached] = useState(false);
     const [usage, setUsage] = useState<any>(null);
     const visibleCount = leads.filter(lead => matchesAuditFilter(lead, auditFilter)).length;
+    const canExport = !isLoading && !error && leads.length > 0;
 
     const updateAudit = (id: number, audit: AuditResult & { auditedAt: string }) => {
         setLeads(current => current.map(lead => lead.id === id ? { ...lead, ...audit } : lead));
@@ -132,18 +134,19 @@ export default function Search() {
     }, [city, category]);
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-brand-50 via-white to-white">
+        <div className="min-h-screen bg-gradient-to-b from-brand-50 via-canvas to-canvas">
             <div className="mx-auto max-w-5xl px-6 py-8">
-                <header className="flex items-center gap-3">
-                    <Link href="/" className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-extrabold text-white shadow-md">
+                <header className="flex flex-wrap items-center gap-3">
+                    <Link href="/" aria-label="Lead Radar home" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-action to-action-hover text-sm font-extrabold text-white shadow-md">
                         LR
                     </Link>
                     <div>
                         <p className="font-bold leading-tight text-slate-900">Lead Radar</p>
                         <p className="text-sm text-slate-500">Search results</p>
                     </div>
-                    <Link href="/lists" className="ml-auto text-xs font-medium text-slate-400 hover:text-brand-700">
-                        📋 My Lists
+                    <Link href="/lists" className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-brand-700">
+                        <ReactionEmote reaction="lists" size={18} />
+                        My Lists
                     </Link>
                     {usage && (
                         <Link href="/pricing" className="text-xs font-medium text-slate-400 hover:text-brand-700">
@@ -154,32 +157,31 @@ export default function Search() {
 
                 <section className="mt-6">
                     <div className="card">
-                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex gap-8">
-                                <div>
-                                    <div className="text-xs uppercase tracking-wide text-slate-400">City</div>
-                                    <div className="font-semibold text-slate-900">{city || '—'}</div>
-                                </div>
-                                <div>
-                                    <div className="text-xs uppercase tracking-wide text-slate-400">Category</div>
-                                    <div className="font-semibold text-slate-900">{category || '—'}</div>
-                                </div>
-                                <div>
-                                    <div className="text-xs uppercase tracking-wide text-slate-400">Results</div>
-                                    <div className="font-semibold text-slate-900">
-                                        {auditFilter ? `${visibleCount} of ${leads.length}` : leads.length}
-                                    </div>
-                                </div>
+                        <dl className="grid max-w-lg grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-x-3 sm:gap-x-6">
+                            <div className="min-w-0">
+                                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">City</dt>
+                                <dd className="mt-1 break-words font-semibold capitalize text-slate-900">{city || '—'}</dd>
                             </div>
-                            <div className="flex flex-wrap items-start gap-2">
-                                <button className="btn disabled:cursor-not-allowed disabled:opacity-50" disabled={isLoading} onClick={() => {
-                                    const q = new URLSearchParams();
-                                    if (city) q.set('city', String(city));
-                                    if (category) q.set('category', String(category));
-                                    window.location.href = `/api/proxy/leads/export?${q.toString()}`;
-                                }}>{auditFilter ? '⬇ Export all results' : '⬇ Export CSV'}</button>
-                                <SheetsExportButton city={city} category={category} disabled={isLoading || Boolean(error) || leads.length === 0} />
+                            <div className="min-w-0">
+                                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Category</dt>
+                                <dd className="mt-1 break-words font-semibold capitalize text-slate-900">{category || '—'}</dd>
                             </div>
+                            <div>
+                                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Results</dt>
+                                <dd className="mt-1 font-semibold tabular-nums text-slate-900">
+                                    {isLoading || error ? '—' : auditFilter ? `${visibleCount} of ${leads.length}` : leads.length}
+                                </dd>
+                            </div>
+                        </dl>
+                        <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-slate-200 pt-4">
+                            <button type="button" className="btn min-h-10 text-sm disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 disabled:shadow-none"
+                                disabled={!canExport} onClick={() => {
+                                const q = new URLSearchParams();
+                                if (city) q.set('city', String(city));
+                                if (category) q.set('category', String(category));
+                                window.location.href = `/api/proxy/leads/export?${q.toString()}`;
+                            }}>{auditFilter ? 'Export all results' : 'Export CSV'}</button>
+                            <SheetsExportButton city={city} category={category} disabled={!canExport} />
                         </div>
 
                         {!isLoading && !error && leads.length > 0 && (
@@ -187,7 +189,7 @@ export default function Search() {
                                 <label htmlFor="audit-filter" className="block text-sm font-medium text-slate-700">Website audit issue</label>
                                 <select
                                     id="audit-filter"
-                                    className="mt-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                                    className="mt-1 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm text-slate-700"
                                     value={auditFilter}
                                     onChange={event => setAuditFilter(event.target.value as AuditFilter)}
                                 >

@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Req, BadRequestException, UnauthorizedExce
 import { Request } from 'express';
 import { ApiKeyGuard } from '../api-key.guard';
 import { UserThrottlerGuard } from '../user-throttler.guard';
-import { PLAN_CONFIG } from './plans';
+import { BILLING_PERIOD_DAYS, CHECKOUT_PLANS, PLAN_CONFIG } from './plans';
 import { RazorpayService } from './razorpay.service';
 import { SubscriptionService } from './subscription.service';
 import { verifyPaymentSignature, verifyWebhookSignature } from './signature';
@@ -30,16 +30,18 @@ export class BillingController {
 
     @Get('plans')
     listPlans() {
-        // FREE is granted automatically on sign-up, not something to buy here.
-        return Object.entries(PLAN_CONFIG)
-            .filter(([plan]) => plan !== 'FREE')
-            .map(([plan, cfg]) => ({
+        return (['FREE', ...CHECKOUT_PLANS] as const).map(plan => {
+            const cfg = PLAN_CONFIG[plan];
+            return {
                 plan,
                 label: cfg.label,
                 priceInPaise: cfg.priceInPaise,
                 priceInRupees: cfg.priceInPaise / 100,
                 searchLimit: cfg.searchLimit,
-            }));
+                periodDays: BILLING_PERIOD_DAYS,
+                purchasable: plan !== 'FREE',
+            };
+        });
     }
 
     @UseGuards(ApiKeyGuard, UserThrottlerGuard)

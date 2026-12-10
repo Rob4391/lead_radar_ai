@@ -4,6 +4,94 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+    color-scheme: light;
+    --canvas: 255 255 255;
+    --surface: 255 255 255;
+    --action: 15 118 110;
+    --action-hover: 17 94 89;
+    --brand-50: 236 254 255;
+    --brand-100: 207 250 254;
+    --brand-200: 165 243 252;
+    --brand-600: 15 118 110;
+    --brand-700: 15 118 110;
+    --slate-50: 248 250 252;
+    --slate-100: 241 245 249;
+    --slate-200: 226 232 240;
+    --slate-400: 82 98 122;
+    --slate-500: 71 85 105;
+    --slate-600: 71 85 105;
+    --slate-700: 51 65 85;
+    --slate-800: 30 41 59;
+    --slate-900: 15 23 42;
+    --amber-100: 254 243 199;
+    --amber-700: 146 64 14;
+    --blue-100: 219 234 254;
+    --blue-700: 29 78 216;
+    --emerald-100: 209 250 229;
+    --emerald-700: 4 120 87;
+    --red-50: 254 242 242;
+    --red-100: 254 226 226;
+    --red-200: 254 202 202;
+    --red-600: 185 28 28;
+    --red-700: 185 28 28;
+    --rose-100: 255 228 230;
+    --rose-800: 159 18 57;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --canvas: 11 18 32;
+    --surface: 19 29 46;
+    --action: 15 118 110;
+    --action-hover: 17 94 89;
+    --brand-50: 16 39 47;
+    --brand-100: 22 53 60;
+    --brand-200: 47 94 102;
+    --brand-600: 94 234 212;
+    --brand-700: 94 234 212;
+    --slate-50: 23 35 55;
+    --slate-100: 34 48 70;
+    --slate-200: 55 70 93;
+    --slate-400: 163 181 205;
+    --slate-500: 173 189 211;
+    --slate-600: 194 208 226;
+    --slate-700: 213 225 239;
+    --slate-800: 229 237 246;
+    --slate-900: 244 248 253;
+    --amber-100: 67 45 17;
+    --amber-700: 253 211 115;
+    --blue-100: 33 48 84;
+    --blue-700: 174 205 255;
+    --emerald-100: 17 57 48;
+    --emerald-700: 134 239 192;
+    --red-50: 45 23 34;
+    --red-100: 65 29 43;
+    --red-200: 108 49 67;
+    --red-600: 255 170 182;
+    --red-700: 255 185 195;
+    --rose-100: 65 29 43;
+    --rose-800: 255 185 195;
+}
+
+.theme-icon-dark,
+[data-theme='dark'] .theme-icon-light {
+    display: none;
+}
+
+[data-theme='dark'] .theme-icon-dark {
+    display: inline;
+}
+
+.reaction-pop {
+    animation: reaction-pop 2s ease-in-out infinite;
+}
+
+@keyframes reaction-pop {
+    0%, 50%, 100% { transform: translateY(0) scale(1); }
+    24% { transform: translateY(-2px) scale(1.1); }
+}
+
 html,
 body,
 #__next {
@@ -12,11 +100,12 @@ body,
 
 body {
     font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    @apply bg-canvas text-slate-900;
 }
 
 @layer components {
     .btn {
-        @apply inline-flex items-center justify-center rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-brand-700 active:scale-[0.98];
+        @apply inline-flex items-center justify-center rounded-lg bg-action px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-action-hover active:scale-[0.98];
     }
 
     .btn-outline {
@@ -24,11 +113,11 @@ body {
     }
 
     .card {
-        @apply rounded-2xl bg-white p-6 shadow-md ring-1 ring-slate-100;
+        @apply rounded-2xl bg-surface p-6 shadow-md ring-1 ring-slate-100;
     }
 
     .input {
-        @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 placeholder-slate-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+        @apply w-full rounded-lg border border-slate-200 bg-surface px-3 py-2 text-slate-900 placeholder-slate-400 outline-none transition focus:border-brand-700 focus:ring-2 focus:ring-brand-700;
     }
 
     .badge {

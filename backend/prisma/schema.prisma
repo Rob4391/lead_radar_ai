@@ -38,6 +38,17 @@ model Lead {
 
   listItems  ListLead[]
   activities LeadActivity[]
+  searchMatches LeadSearchMatch[]
+}
+
+model LeadSearchMatch {
+  leadId   Int
+  city     String
+  category String
+  lead     Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@id([city, category, leadId])
+  @@index([leadId])
 }
 
 // One user's private work on a lead. Leads themselves are shared public
@@ -98,6 +109,7 @@ enum Plan {
   STARTER
   GROWTH
   AGENCY
+  FREELANCER
 }
 
 enum SubscriptionStatus {

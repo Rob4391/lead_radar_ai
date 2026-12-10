@@ -233,29 +233,18 @@ On the frontend, `middleware.ts` enforces sign-in on `/search`, `/pricing`, `/li
 
 ## Billing
 
-### Current test-mode plans
+### India beta plans
 
-The current plans limit new searches per 30-day period. Cached results do not count toward the allowance.
+The pricing page offers two plans in INR. Cached results do not count toward the search allowance.
 
-| Plan | Price | Searches/month |
-|---|---|---|
-| Free | ₹0 | 10 |
-| Starter | ₹999 | 50 |
-| Growth | ₹2,999 | 250 |
-| Agency | ₹9,999 | Unlimited |
-
-### Proposed India beta pricing
-
-Test two plans with freelance web developers in India before publishing prices:
-
-| Plan | Proposed price per 30 days | New searches per 30 days |
+| Plan | Price per 30 days | New searches per 30 days |
 |---|---|---:|
 | Free | ₹0 | 10 |
 | Freelancer | ₹599 | 50 |
 
-Each fresh search can return up to 20 business listings. The Freelancer plan is for developers who want to find prospects, verify website issues, and turn the findings into editable outreach and proposals. During the private beta, measure usage and operating costs, then check whether developers are willing to pay for another 30 days. Revisit higher-priced tiers when customers need more volume or team features. The proposed pricing has yet to be implemented in checkout.
+Each fresh search can return up to 20 business listings. **Free** is granted automatically on first use, requires no payment card, and refreshes every 30 days. **Freelancer** is a one-time payment for 30 days and expires unless purchased again. Existing Starter, Growth, and Agency plans keep their original allowances and expiry dates. Previously issued orders for those plans retain their original verification price.
 
-Every signed-in user is granted the **Free** plan automatically on first use — no checkout, no payment. Unlike the paid tiers (which expire after 30 days and need repurchasing), Free auto-renews forever. It exists purely so the app is usable without needing a Razorpay account; `GET /billing/plans` deliberately excludes it since it isn't something to buy.
+Run `prisma migrate deploy` before starting the updated backend so the database can store Freelancer subscriptions and payments. `GET /billing/plans` lists both beta plans, with `purchasable` set to `false` for Free.
 
 Checkout for the paid tiers runs through Razorpay in **test mode** (free — no KYC or real payment method needed to build/test against it). Flow: `/pricing` → `POST /billing/checkout` creates a Razorpay order → Razorpay's Checkout widget collects a (fake, in test mode) payment → the client posts the result to `POST /billing/verify`, which checks the HMAC signature server-side and activates the plan for 30 days. What was bought, and for whom, is read from the Razorpay order itself (checkout records the plan and customer on the order) — never from the browser — so a payment for one plan can't be verified as a pricier one, or for another account.
 
@@ -324,6 +313,7 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 - [ ] **Private cloud beta (after Week 9)** — Deploy Lead Radar to GCP with an HTTPS URL. Verify sign-in, search, audits, and export on the hosted app, then invite a small group of freelance web developers.
 - [ ] **Week 10** — Prioritize a shareable audit report link so developers can show prospects the exact issues they found. Then finish the free trial, unified pricing with country-aware currency (USD default), international phone numbers, and terms and privacy pages.
   - [ ] **Homepage search and demo** — After verifying the hosted beta, lead with the city and business category search. Add a **Try a sample** demo where visitors can select a sample lead, inspect a failed link, and edit an example outreach draft and quote without signing in or calling live APIs. Explain the workflow in three steps and repeat the free-search action near the footer.
+  - [x] **Recent searches and India location picker** — Remember the last five submitted searches in the browser. Filter bundled city and town suggestions by state or union territory, show optional spelling corrections, and allow manual entry for unlisted places. The picker uses an [LGD-derived city dataset](https://github.com/kalyangupta12/indian-cities-data/tree/ce94ea75b7afdadac76de78dce4286ed11bdf82f) with a few common city-name aliases. Suggestions require no Google Places requests.
   - [ ] **Light and dark themes** — Put a theme toggle in the header, use the device preference on first visit, and remember the visitor's choice. Apply Lead Radar's teal palette across the homepage, search, lists, and pricing. Verify contrast and keyboard access on desktop and mobile.
   - [ ] **Sample results preview** — Show a clearly labeled demo results table below the homepage search, with the sample city and category, result count, and a sample CSV download. Include business name, website, Google rating, opportunity score, and audit findings. Add public email when discovery is available. Selecting a row opens its sample audit, outreach, and proposal. Use a compact layout on mobile and explain that live searches are available on the Free plan without a payment card.
   - [ ] **Comparison, pricing, and navigation** — Add a compact feature comparison with sourced claims, Free and Freelancer pricing cards tied to the published plans, an FAQ, and footer links for product, docs, and support. Add help content for the core workflow. Introduce a monthly/yearly selector when both billing options are available.
@@ -335,5 +325,7 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 ---
 
 ## License
+
+Reaction artwork includes [Google Noto Emoji vectors](https://github.com/googlefonts/noto-emoji) under the [Apache 2.0 license](frontend/public/reactions/noto/LICENSE.txt), [Google Noto Animated Emoji](https://googlefonts.github.io/noto-emoji-animation/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and community emotes served by [BetterTTV](https://betterttv.com/emotes).
 
 MIT — see [`LICENSE`](LICENSE).

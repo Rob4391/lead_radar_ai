@@ -1,4 +1,4 @@
-import { PLAN_CONFIG, PurchasablePlan, isPurchasablePlan } from './plans';
+import { PLAN_CONFIG, PaidPlan, isPaidPlan } from './plans';
 
 export class OrderMismatchError extends Error { }
 
@@ -16,12 +16,12 @@ export interface RazorpayOrderLike {
  * plan's price, so paying for STARTER can't be "verified" as AGENCY and one
  * user's payment can't upgrade another account.
  */
-export function resolvePaidPlan(order: RazorpayOrderLike, expectedUserId?: string): { plan: PurchasablePlan; userId: string; amount: number } {
+export function resolvePaidPlan(order: RazorpayOrderLike, expectedUserId?: string): { plan: PaidPlan; userId: string; amount: number } {
     const notes = (Array.isArray(order.notes) ? {} : order.notes ?? {}) as Record<string, unknown>;
     const plan = notes.plan;
     const userId = notes.userId;
 
-    if (!isPurchasablePlan(plan)) {
+    if (!isPaidPlan(plan)) {
         throw new OrderMismatchError(`Order ${order.id} is not for a purchasable plan`);
     }
     if (typeof userId !== 'string' || !userId) {

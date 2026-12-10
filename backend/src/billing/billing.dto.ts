@@ -1,8 +1,9 @@
 import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { CHECKOUT_PLANS, type CheckoutPlan } from './plans';
 
 export class CheckoutDto {
-    @IsIn(['STARTER', 'GROWTH', 'AGENCY'])
-    plan!: 'STARTER' | 'GROWTH' | 'AGENCY';
+    @IsIn(CHECKOUT_PLANS)
+    plan!: CheckoutPlan;
 }
 
 export class VerifyPaymentDto {

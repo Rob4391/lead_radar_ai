@@ -45,4 +45,13 @@ describe('RazorpayService', () => {
         await service.createOrder('AGENCY', 'user_a');
         expect(mockOrdersCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 999900 }));
     });
+
+    it('creates an INR 599 order for Freelancer', async () => {
+        mockOrdersCreate.mockResolvedValue({ id: 'order_freelancer', amount: 59900, currency: 'INR' });
+        const service = new RazorpayService();
+        await service.createOrder('FREELANCER', 'user_a');
+        expect(mockOrdersCreate).toHaveBeenCalledWith(expect.objectContaining({
+            amount: 59900, currency: 'INR', notes: { plan: 'FREELANCER', userId: 'user_a' },
+        }));
+    });
 });
