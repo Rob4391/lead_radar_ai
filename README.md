@@ -18,7 +18,7 @@ Lead Radar searches a city + category (e.g. *"Ahmedabad" + "Dentist"*), pulls ev
 
 ---
 
-## How scoring works
+## How scoring works <img src="https://cdn.betterttv.net/emote/5d38aaa592fc550c2d5996b8/2x.gif" width="24" height="24" alt="" />
 
 Every lead gets an **Opportunity Score (0–100)** — higher means an easier sale:
 
@@ -39,7 +39,7 @@ Implementation: [`backend/src/scoring.ts`](backend/src/scoring.ts) · unit tests
 
 ---
 
-## Online Presence Audit
+## Online Presence Audit <img src="https://cdn.betterttv.net/emote/5d7eefb7c0652668c9e4d394/2x.gif" width="24" height="24" alt="" />
 
 `POST /leads/:id/audit` checks a lead's actual website for concrete, pitchable problems — all free, no headless browser:
 
@@ -275,7 +275,7 @@ This is intentionally *not* Razorpay's native recurring Subscriptions API — ea
 | `BACKEND_URL` | frontend | Where `/api/proxy/*` forwards requests |
 | `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID` | frontend | Optional Google OAuth web client ID for Sheets export |
 
-### Google Sheets export setup
+### Google Sheets export setup <img src="https://cdn.betterttv.net/emote/59f06613ba7cdd47e9a4cad2/2x.gif" width="24" height="24" alt="" />
 
 Enable the Google Sheets API in the Google Cloud project that owns the OAuth client. Configure the OAuth consent screen and create a **Web application** client. Add `http://localhost:3000` to its authorized JavaScript origins for local testing, and add your Google account as a test user if the consent screen is in external testing mode. Add the client ID to `frontend/.env.local` as `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID`, then restart the frontend.
 
