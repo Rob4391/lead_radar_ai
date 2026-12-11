@@ -4,7 +4,7 @@ import { InformationPage, InformationSection } from '../components/InformationPa
 export default function Privacy() {
     return (
         <InformationPage title="Privacy notice">
-            <p>Draft for review during the Lead Radar beta.</p>
+            <p>This draft describes how Lead Radar AI handles information in the Lead Radar service.</p>
             <InformationSection title="Accounts and activity">
                 <p>Clerk handles sign-in. Lead Radar uses your account identifier to manage your plan, search allowance, saved lists, lead notes, and generated outreach and proposals. Your browser stores recent homepage searches and display preferences locally.</p>
             </InformationSection>

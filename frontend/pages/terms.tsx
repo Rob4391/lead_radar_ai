@@ -4,7 +4,7 @@ import { InformationPage, InformationSection } from '../components/InformationPa
 export default function Terms() {
     return (
         <InformationPage title="Terms of service">
-            <p>Draft for review during the Lead Radar beta.</p>
+            <p>Draft terms for Lead Radar AI, which operates the Lead Radar service.</p>
             <InformationSection title="Using Lead Radar">
                 <p>Lead Radar helps you research local businesses, assess their online presence, and prepare outreach. Use the service and exported business information lawfully. Respect recipient preferences and the rules of any channel you use for outreach.</p>
             </InformationSection>
