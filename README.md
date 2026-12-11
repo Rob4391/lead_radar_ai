@@ -304,18 +304,27 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 - [x] **Week 7** — Multi-language outreach (Hindi/Gujarati/Tamil/Marathi), Lead status tracking (New/Contacted/Replied/Won/Lost + notes), Lead Lists (save leads into named, persistent lists), UI polish pass
 - [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof payment activation)
 - [x] **Week 9** — Google ratings, contact discovery, audit filters, and Sheets export.
-- [ ] **Week 10** — Homepage demo with sample results and CSV export, India city picker with recent searches and spelling suggestions, and light/dark themes. Finalize Free and Freelancer pricing, FAQ, support, terms, and privacy.
+- [ ] **Week 10** — Homepage demo and sample CSV, India city picker with recent searches and spelling suggestions, light and dark themes, Free and Freelancer pricing, FAQ, and draft Terms and Privacy pages.
   - [x] Replace payment gateway checkout with manual UPI-only billing for Freelancer at ₹599 per 30 days.
-  - [ ] Verify the merchant payment, transaction reference, and 30-day plan activation end to end.
-  - [ ] Configure `NEXT_PUBLIC_SUPPORT_EMAIL`, review the legal drafts for launch, and smoke-test the Week 10 flow.
+  - [ ] Smoke-test sample selection, recent searches, and theme switching in the browser. Production setup is tracked in the [Launch backlog](#launch-backlog).
 - [ ] **Week 11** — Prioritize follow-up reminders if beta users need help tracking outreach. Add team accounts when customers need a shared pipeline.
 - [ ] **Week 12** — Deploy Lead Radar to production on Google Cloud in Mumbai. Add error tracking, complete the NestJS and Clerk upgrades, and verify the full workflow before public launch.
   - [ ] **Hosting and background jobs** — Deploy Next.js and NestJS on Cloud Run and PostgreSQL on Cloud SQL with backups. Move search and audit jobs from Bull and Redis to Cloud Tasks so Cloud Run can scale to zero. Verify job retries and database recovery before launch.
   - [ ] **AI and integrations** — Use Gemini 4 Neon for outreach and proposals through Google Cloud's global model endpoint. Authenticate with the backend's Cloud Run service account. Configure Google Places, Clerk, Google Sheets export, and manual UPI payments for the hosted environment.
-  - [ ] **Domain and business email** — Buy one standard `.in` or `.com` domain and check its annual renewal price. Route the branded app hostname to Cloud Run through a Cloudflare Worker. Set up one Google Workspace inbox with `hello@`, `sales@`, and `support@` aliases for manual follow-ups and support.
+  - [ ] **Domain and business email** — Complete the domain, inbox, and production URL setup in the [Launch backlog](#launch-backlog).
   - [ ] **Launch budget** — Plan for about ₹1,500/month for GCP at zero clients. Allow ₹800–₹1,300/year for the domain and ₹190–₹640/month for one mailbox. At 100 generations, budget about ₹118 including GST for Neon if it is outside the hosting estimate. Set billing alerts and track Places requests and AI usage after launch.
   - [ ] **Launch checks** — Verify HTTPS, Clerk sign-in, lead search, audits, outreach and proposals, CSV and Sheets exports, and the UPI payment and activation flow. Register the branded HTTPS origin for Sheets OAuth and confirm replies reach the business inbox before launch.
 - [ ] **Public launch** — Publish Lead Radar after production verification is complete.
+
+## Launch backlog
+
+Pick these up once the tool is ready and before public launch.
+
+- [ ] **Domain and website URL** — Choose a `.in` or `.com` domain, check its renewal price, and point the branded HTTPS URL to Cloud Run through Cloudflare. Use the final URL on the public pages.
+- [ ] **Business email** — Set up one Google Workspace mailbox and choose the `hello@`, `sales@`, and `support@` aliases. Set `NEXT_PUBLIC_SUPPORT_EMAIL` and `NEXT_PUBLIC_UPI_PAYMENT_EMAIL`. Verify the links and confirm that replies reach the inbox.
+- [ ] **Production sign-in and Google Sheets** — Configure Clerk and Google OAuth for the final HTTPS origin. Add the Lead Radar logo and public site and privacy URLs to Google’s consent screen, then test sign-in and Sheets export on the branded URL.
+- [ ] **Merchant UPI** — Confirm the Lead Radar merchant UPI ID and matching QR code. Run a ₹599 payment, verify the credit and transaction reference, and confirm activation grants 50 searches for 30 days.
+- [ ] **Terms and privacy** — Review the drafts after the business contact details are set. Confirm refund and data-retention terms before publishing the final pages.
 
 ---
 
