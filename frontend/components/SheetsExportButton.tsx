@@ -137,7 +137,7 @@ export default function SheetsExportButton({ city, category, disabled }: {
         <div>
             <Script src="https://accounts.google.com/gsi/client" onReady={() => setReady(true)}
                 onError={() => setError('Google sign-in could not load. Refresh and try again.')} />
-            <button className="btn disabled:cursor-not-allowed disabled:opacity-50"
+            <button type="button" className="btn-outline min-h-10 text-sm disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-500"
                 disabled={disabled || !ready || busy} onClick={exportToSheets}>
                 {busy ? 'Exporting…' : 'Export to Google Sheets'}
             </button>

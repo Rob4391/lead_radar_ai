@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import LeadCard from '../components/LeadCard';
+import { ReactionEmote } from '../components/ReactionEmote';
 
 interface ListSummary {
     id: number;
@@ -109,15 +110,18 @@ export default function Lists() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-brand-50 via-white to-white">
+        <div className="min-h-screen bg-gradient-to-b from-brand-50 via-canvas to-canvas">
             <div className="mx-auto max-w-5xl px-6 py-8">
                 <header className="flex items-center gap-3">
-                    <Link href="/" className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-extrabold text-white shadow-md">
+                    <Link href="/" aria-label="Lead Radar home" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-action to-action-hover text-sm font-extrabold text-white shadow-md">
                         LR
                     </Link>
-                    <div>
+                    <div className="min-w-0">
                         <p className="font-bold leading-tight text-slate-900">Lead Radar</p>
-                        <p className="text-sm text-slate-500">{detail ? detail.name : 'Your lists'}</p>
+                        <p className="flex items-center gap-2 text-sm text-slate-500">
+                            {detail && <ReactionEmote reaction="lists" size={18} group={detail.id} />}
+                            <span className="min-w-0 break-words">{detail ? detail.name : 'Your lists'}</span>
+                        </p>
                     </div>
                     {detail && (
                         <Link href="/lists" className="ml-auto text-xs font-medium text-brand-700 hover:underline">
@@ -153,8 +157,9 @@ export default function Lists() {
                             )}
                             {lists.map(l => (
                                 <div key={l.id} className="card">
-                                    <Link href={`/lists?id=${l.id}`} className="font-semibold text-slate-900 hover:text-brand-700">
-                                        {l.name}
+                                    <Link href={`/lists?id=${l.id}`} className="inline-flex max-w-full items-start gap-2 font-semibold text-slate-900 hover:text-brand-700">
+                                        <ReactionEmote reaction="lists" size={20} group={l.id} />
+                                        <span className="min-w-0 break-words">{l.name}</span>
                                     </Link>
                                     <p className="mt-1 text-sm text-slate-500">{l.leadCount} lead{l.leadCount === 1 ? '' : 's'}</p>
                                     <button

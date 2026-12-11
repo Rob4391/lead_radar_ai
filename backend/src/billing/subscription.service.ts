@@ -6,6 +6,10 @@ import { PLAN_CONFIG, BILLING_PERIOD_DAYS, Plan } from './plans';
 export class SubscriptionService {
     private prisma = new PrismaClient();
 
+    async onModuleDestroy() {
+        await this.prisma.$disconnect();
+    }
+
     /** New users get the FREE tier immediately, no payment required. */
     private async getOrCreate(userId: string) {
         const existing = await this.prisma.subscription.findUnique({ where: { userId } });
@@ -58,9 +62,11 @@ export class SubscriptionService {
     async getStatus(userId: string) {
         const raw = await this.getOrCreate(userId);
         const sub = await this.syncPeriod(raw);
-        const limit = sub.plan ? PLAN_CONFIG[sub.plan as Plan].searchLimit : 0;
+        const config = sub.plan ? PLAN_CONFIG[sub.plan] : undefined;
+        const limit = config ? config.searchLimit : 0;
         return {
             plan: sub.plan,
+            planLabel: config?.label,
             status: sub.status,
             searchesThisPeriod: sub.searchesThisPeriod,
             searchLimit: limit,
@@ -82,27 +88,26 @@ export class SubscriptionService {
         });
     }
 
-    async activate(userId: string, plan: Plan, razorpayOrderId: string, db: Pick<PrismaClient, 'subscription'> = this.prisma) {
+    async activate(userId: string, plan: Plan, orderId: string, db: Pick<PrismaClient, 'subscription'> = this.prisma) {
         const now = new Date();
         const periodEnd = new Date(now.getTime() + BILLING_PERIOD_DAYS * 24 * 60 * 60 * 1000);
-        await this.getOrCreate(userId);
-        return db.subscription.update({
+        const period = {
+            plan: plan as PrismaPlan,
+            status: 'ACTIVE' as const,
+            periodStart: now,
+            currentPeriodEnd: periodEnd,
+            searchesThisPeriod: 0,
+            lastPaymentOrderId: orderId,
+        };
+        return db.subscription.upsert({
             where: { userId },
-            data: {
-                plan: plan as PrismaPlan,
-                status: 'ACTIVE',
-                periodStart: now,
-                currentPeriodEnd: periodEnd,
-                searchesThisPeriod: 0,
-                lastRazorpayOrderId: razorpayOrderId,
-            },
+            create: { userId, ...period },
+            update: period,
         });
     }
 
     /**
-     * Activates a plan for a verified payment - exactly once per order. Both
-     * /billing/verify and the Razorpay webhook call this; whichever arrives
-     * second (or any replay of an old payment) is a no-op.
+     * Activates a plan once per verified payment order.
      */
     async activateFromPayment(p: { orderId: string; paymentId: string; userId: string; plan: Plan; amount: number }) {
         try {

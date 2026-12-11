@@ -4,6 +4,7 @@
     "private": true,
     "scripts": {
         "start": "node dist/main.js",
+        "billing:activate-upi": "node dist/billing/activate-upi.js",
         "build": "tsc -p tsconfig.json",
         "test": "jest --runInBand",
         "test:ci": "npm run build && jest --runInBand",
@@ -23,7 +24,6 @@
         "class-validator": "^0.15.1",
         "helmet": "^8.3.0",
         "pg": "^8.0.0",
-        "razorpay": "^2.9.8",
         "reflect-metadata": "0.1.13",
         "undici": "^7.30.0"
     },

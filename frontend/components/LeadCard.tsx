@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { parseInstagramLink } from '../lib/instagram-profile';
+import { ReactionEmote, type Reaction } from './ReactionEmote';
 
 interface OutreachMessages {
     coldEmail: string;
@@ -118,11 +120,17 @@ function DraftEditor({ label, initialText, onSave, onCancel }: {
 // Each lead action lives in its own collapsed-by-default section so a card
 // with all five features generated doesn't turn into a wall of text - the
 // summary row alone tells you what's available before you open anything.
-function Section({ title, icon, defaultOpen, children }: { title: string; icon: string; defaultOpen?: boolean; children: React.ReactNode }) {
+function Section({ title, reaction, leadId, defaultOpen, children }: {
+    title: string;
+    reaction: Reaction;
+    leadId: number;
+    defaultOpen?: boolean;
+    children: React.ReactNode;
+}) {
     return (
         <details className="group mt-3 border-t border-slate-100 pt-3" open={defaultOpen}>
             <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-slate-700 marker:content-none">
-                <span>{icon} {title}</span>
+                <span className="inline-flex items-center gap-2"><ReactionEmote reaction={reaction} size={18} group={leadId} />{title}</span>
                 <span className="text-slate-400 transition-transform group-open:rotate-180">⌄</span>
             </summary>
             <div className="mt-2">{children}</div>
@@ -241,7 +249,10 @@ export default function LeadCard({ lead, onAudit, hidden }: {
     const [isAuditing, setIsAuditing] = useState(false);
     const [auditError, setAuditError] = useState('');
     const emails = audit?.emails ?? lead.emails ?? [];
-    const instagram = audit?.instagram ?? lead.instagram;
+    const websiteInstagram = parseInstagramLink(lead.website);
+    const instagram = websiteInstagram?.profileUrl
+        ?? parseInstagramLink(audit?.instagram)?.profileUrl
+        ?? parseInstagramLink(lead.instagram)?.profileUrl;
     const facebook = audit?.facebook ?? lead.facebook;
 
     const runAudit = async (force = false) => {
@@ -366,7 +377,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
     };
 
     return (
-        <div hidden={hidden} className="rounded-xl border border-slate-100 bg-gradient-to-b from-white to-brand-50/40 p-4 shadow-sm transition hover:shadow-md">
+        <div hidden={hidden} className="rounded-xl border border-slate-100 bg-gradient-to-b from-surface to-brand-50/40 p-4 shadow-sm transition hover:shadow-md">
             <div className="flex items-start justify-between gap-2">
                 <strong className="text-slate-900">{lead.name}</strong>
                 <div className="flex items-center gap-1.5">
@@ -389,7 +400,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                     </span>
                 </div>
             )}
-            {lead.website && (
+            {lead.website && !websiteInstagram && (
                 <a className="mt-3 inline-block text-sm font-medium text-brand-700 hover:underline" href={lead.website} target="_blank" rel="noreferrer">
                     {lead.website}
                 </a>
@@ -401,7 +412,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                             {email}
                         </a>
                     ))}
-                    {instagram?.startsWith('https://www.instagram.com/') && (
+                    {instagram && (
                         <a className="hover:underline" href={instagram} target="_blank" rel="noreferrer">Instagram</a>
                     )}
                     {facebook?.startsWith('https://www.facebook.com/') && (
@@ -410,9 +421,9 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                 </div>
             )}
 
-            <Section title="Outreach" icon="✨" defaultOpen>
+            <Section title="Outreach" reaction="outreach" leadId={lead.id} defaultOpen>
                 <select
-                    className="mb-2 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600"
+                    className="mb-2 w-full rounded-lg border border-slate-200 bg-surface px-2 py-1 text-xs text-slate-600"
                     value={language}
                     onChange={(e) => setLanguage(e.target.value)}
                     disabled={isGenerating}
@@ -425,11 +436,12 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                 </select>
                 {!messages && (
                     <button
-                        className="w-full rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-sm font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-lg border border-brand-200 bg-surface px-3 py-1.5 text-sm font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={isGenerating}
                         onClick={() => generate(false)}
                     >
-                        {isGenerating ? 'Writing outreach…' : '✨ Generate outreach'}
+                        <ReactionEmote reaction="write" size={18} group={lead.id} animate={isGenerating} />
+                        {isGenerating ? 'Writing outreach…' : 'Generate outreach'}
                     </button>
                 )}
 
@@ -443,7 +455,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                                     key={tab.key}
                                     disabled={editingOutreach}
                                     onClick={() => setActiveTab(tab.key)}
-                                    className={`rounded-md px-2 py-1 text-xs font-medium transition ${activeTab === tab.key ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                                    className={`rounded-md px-2 py-1 text-xs font-medium transition ${activeTab === tab.key ? 'bg-action text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                                 >
                                     {tab.label}
                                 </button>
@@ -473,12 +485,13 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                                 </div>
                                 {whatsappLink && (
                                     <a
-                                        className="mt-2 block w-full rounded-lg bg-emerald-500 px-3 py-1.5 text-center text-sm font-medium text-white transition hover:bg-emerald-600"
+                                        className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-3 py-1.5 text-center text-sm font-medium text-white transition hover:bg-emerald-600"
                                         href={whatsappLink}
                                         target="_blank"
                                         rel="noreferrer"
                                     >
-                                        💬 Send on WhatsApp
+                                        <ReactionEmote reaction="message" size={18} group={lead.id} />
+                                        Send on WhatsApp
                                     </a>
                                 )}
                             </>
@@ -488,10 +501,10 @@ export default function LeadCard({ lead, onAudit, hidden }: {
             </Section>
 
             {lead.website && (
-                <Section title="Website audit" icon="🔍">
+                <Section title="Website audit" reaction="audit" leadId={lead.id}>
                     {!audit && (
                         <button
-                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="w-full rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                             disabled={isAuditing}
                             onClick={() => runAudit(false)}
                         >
@@ -541,10 +554,10 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                 </Section>
             )}
 
-            <Section title="Proposal" icon="📄">
+            <Section title="Proposal" reaction="proposal" leadId={lead.id}>
                 {!proposal && (
                     <button
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={isGeneratingProposal}
                         onClick={() => generateProposal(false)}
                     >
@@ -577,10 +590,10 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                 ))}
             </Section>
 
-            <Section title="Competitors" icon="📊">
+            <Section title="Competitors" reaction="competition" leadId={lead.id}>
                 {competitors === null && (
                     <button
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={isLoadingCompetitors}
                         onClick={loadCompetitors}
                     >
@@ -609,9 +622,9 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                 )}
             </Section>
 
-            <Section title="Status & notes" icon="🏷️">
+            <Section title="Status & notes" reaction="notes" leadId={lead.id}>
                 <select
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700"
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-surface px-2 py-1.5 text-sm text-slate-700"
                     value={status}
                     disabled={isSavingStatus}
                     onChange={(e) => saveStatus(e.target.value as LeadStatus, notes)}
@@ -623,7 +636,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                     <option value="LOST">Lost</option>
                 </select>
                 <textarea
-                    className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+                    className="mt-2 w-full rounded-lg border border-slate-200 bg-surface px-2 py-1.5 text-xs text-slate-700"
                     placeholder="Notes…"
                     rows={2}
                     value={notes}
@@ -634,10 +647,10 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                 {statusError && <p className="mt-1 text-xs text-red-600">{statusError}</p>}
             </Section>
 
-            <Section title="Add to list" icon="📋">
+            <Section title="Add to list" reaction="lists" leadId={lead.id}>
                 {lists === null && (
                     <button
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                        className="w-full rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                         onClick={loadLists}
                     >
                         Load my lists
@@ -651,7 +664,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                 {lists !== null && lists.length > 0 && (
                     <div className="flex items-center gap-2">
                         <select
-                            className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+                            className="flex-1 rounded-lg border border-slate-200 bg-surface px-2 py-1.5 text-xs text-slate-700"
                             value={selectedListId}
                             onChange={(e) => setSelectedListId(e.target.value)}
                         >
@@ -661,7 +674,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                             ))}
                         </select>
                         <button
-                            className="rounded-lg border border-brand-200 bg-white px-2 py-1.5 text-xs font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-lg border border-brand-200 bg-surface px-2 py-1.5 text-xs font-medium text-brand-700 transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
                             disabled={!selectedListId || isAddingToList}
                             onClick={addToList}
                         >

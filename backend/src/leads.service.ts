@@ -1,5 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { computeOpportunityScore } from './scoring';
 import { rankCompetitors } from './competitors';
 import { LeadStatus } from './lead-status';
@@ -17,9 +17,15 @@ export class LeadsService implements OnModuleInit {
     }
 
     async findAll(filter?: { city?: string; category?: string }) {
-        const where: any = {};
-        if (filter?.city) where.city = { equals: filter.city, mode: 'insensitive' };
-        if (filter?.category) where.category = { equals: filter.category, mode: 'insensitive' };
+        const originalLocation: Prisma.LeadWhereInput = {};
+        if (filter?.city) originalLocation.city = { equals: filter.city, mode: 'insensitive' };
+        if (filter?.category) originalLocation.category = { equals: filter.category, mode: 'insensitive' };
+        const where: Prisma.LeadWhereInput = filter?.city || filter?.category ? {
+            OR: [
+                originalLocation,
+                { searchMatches: { some: { city: filter.city?.toLowerCase() || undefined, category: filter.category?.toLowerCase() || undefined } } },
+            ],
+        } : {};
         return this.prisma.lead.findMany({ where, orderBy: [{ score: 'desc' }, { createdAt: 'desc' }] });
     }
 
@@ -30,23 +36,32 @@ export class LeadsService implements OnModuleInit {
     async upsertFromPlace(place: PlaceResult, city: string, category: string) {
         const score = computeOpportunityScore(place);
         const rating = place.rating ?? null;
-        return this.prisma.lead.upsert({
-            where: { placeId: place.placeId },
-            update: { name: place.name, phone: place.phone, website: place.website, reviewCount: place.reviewCount, rating, score },
-            create: {
-                placeId: place.placeId,
-                name: place.name,
-                phone: place.phone,
-                website: place.website,
-                reviewCount: place.reviewCount,
-                rating,
-                score,
-                city,
-                category,
-                emails: [],
-                urls: [],
-                titles: [],
-            },
+        return this.prisma.$transaction(async db => {
+            const lead = await db.lead.upsert({
+                where: { placeId: place.placeId },
+                update: { name: place.name, phone: place.phone, website: place.website, reviewCount: place.reviewCount, rating, score },
+                create: {
+                    placeId: place.placeId,
+                    name: place.name,
+                    phone: place.phone,
+                    website: place.website,
+                    reviewCount: place.reviewCount,
+                    rating,
+                    score,
+                    city,
+                    category,
+                    emails: [],
+                    urls: [],
+                    titles: [],
+                },
+            });
+            // A place can match multiple city/category searches. Keep every match
+            // without duplicating the lead, its audit, or a user's activity.
+            await db.leadSearchMatch.createMany({
+                data: [{ leadId: lead.id, city: city.toLowerCase(), category: category.toLowerCase() }],
+                skipDuplicates: true,
+            });
+            return lead;
         });
     }
 

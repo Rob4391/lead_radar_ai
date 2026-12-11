@@ -6,7 +6,7 @@
   **Find local businesses that need marketing help — before your competitors do.**
 
   [![CI](https://github.com/Rob4391/lead_radar_ai/actions/workflows/ci-prisma-backend.yml/badge.svg)](https://github.com/Rob4391/lead_radar_ai/actions/workflows/ci-prisma-backend.yml)
-  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+  [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
   [![Node](https://img.shields.io/badge/node-20.x-339933?logo=node.js&logoColor=white)](backend/package.json)
   [![Next.js](https://img.shields.io/badge/frontend-Next.js%2016-black?logo=next.js)](frontend/package.json)
   [![NestJS](https://img.shields.io/badge/backend-NestJS%2010-E0234E?logo=nestjs&logoColor=white)](backend/package.json)
@@ -18,7 +18,7 @@ Lead Radar searches a city + category (e.g. *"Ahmedabad" + "Dentist"*), pulls ev
 
 ---
 
-## How scoring works
+## 🎯 How scoring works
 
 Every lead gets an **Opportunity Score (0–100)** — higher means an easier sale:
 
@@ -39,7 +39,7 @@ Implementation: [`backend/src/scoring.ts`](backend/src/scoring.ts) · unit tests
 
 ---
 
-## Online Presence Audit
+## 🔍 Online Presence Audit
 
 `POST /leads/:id/audit` checks a lead's actual website for concrete, pitchable problems — all free, no headless browser:
 
@@ -85,7 +85,6 @@ flowchart LR
         places["Google Places API"]
         web["Wayback Machine · PageSpeed<br/>lead websites"]
         llm["LLM<br/>Ollama or Anthropic"]
-        rzp["Razorpay"]
     end
 
     user --> ui
@@ -101,13 +100,11 @@ flowchart LR
     api --> pg
     api -- "website audit" --> web
     api -- "outreach + proposals" --> llm
-    api -- "orders" --> rzp
-    rzp -. "payment webhook" .-> api
 
     classDef store fill:#eef4ff,stroke:#4a6fa5,color:#1b2a41
     classDef ext fill:#f6f6f6,stroke:#999,color:#333,stroke-dasharray:4 3
     class redis,pg store
-    class clerk,places,web,llm,rzp ext
+    class clerk,places,web,llm ext
 ```
 
 A search enqueues a collection job in Redis. The worker fetches businesses from Google Places, computes an opportunity score for each, and upserts them into Postgres. The frontend polls the job until it's done, then renders the results and offers a CSV export. Audits, AI outreach and proposals, and billing run directly through the REST API. Every request from the frontend goes through the Next.js proxy, which attaches the user's Clerk token. CI and admin scripts use `x-api-key` instead.
@@ -233,35 +230,20 @@ On the frontend, `middleware.ts` enforces sign-in on `/search`, `/pricing`, `/li
 
 ## Billing
 
-### Current test-mode plans
+### India beta plans
 
-The current plans limit new searches per 30-day period. Cached results do not count toward the allowance.
+The pricing page offers two plans in INR. Cached results do not count toward the search allowance.
 
-| Plan | Price | Searches/month |
-|---|---|---|
-| Free | ₹0 | 10 |
-| Starter | ₹999 | 50 |
-| Growth | ₹2,999 | 250 |
-| Agency | ₹9,999 | Unlimited |
-
-### Proposed India beta pricing
-
-Test two plans with freelance web developers in India before publishing prices:
-
-| Plan | Proposed price per 30 days | New searches per 30 days |
+| Plan | Price per 30 days | New searches per 30 days |
 |---|---|---:|
 | Free | ₹0 | 10 |
 | Freelancer | ₹599 | 50 |
 
-Each fresh search can return up to 20 business listings. The Freelancer plan is for developers who want to find prospects, verify website issues, and turn the findings into editable outreach and proposals. During the private beta, measure usage and operating costs, then check whether developers are willing to pay for another 30 days. Revisit higher-priced tiers when customers need more volume or team features. The proposed pricing has yet to be implemented in checkout.
+Each fresh search can return up to 20 business listings. **Free** is granted automatically on first use, requires no payment card, and refreshes every 30 days. **Freelancer** is a one-time payment for 30 days and expires unless purchased again. Existing Starter, Growth, and Agency plans keep their original allowances and expiry dates.
 
-Every signed-in user is granted the **Free** plan automatically on first use — no checkout, no payment. Unlike the paid tiers (which expire after 30 days and need repurchasing), Free auto-renews forever. It exists purely so the app is usable without needing a Razorpay account; `GET /billing/plans` deliberately excludes it since it isn't something to buy.
+Run `prisma migrate deploy` before starting the updated backend so the database can store Freelancer subscriptions and payments. `GET /billing/plans` lists both beta plans, with `purchasable` set to `false` for Free.
 
-Checkout for the paid tiers runs through Razorpay in **test mode** (free — no KYC or real payment method needed to build/test against it). Flow: `/pricing` → `POST /billing/checkout` creates a Razorpay order → Razorpay's Checkout widget collects a (fake, in test mode) payment → the client posts the result to `POST /billing/verify`, which checks the HMAC signature server-side and activates the plan for 30 days. What was bought, and for whom, is read from the Razorpay order itself (checkout records the plan and customer on the order) — never from the browser — so a payment for one plan can't be verified as a pricier one, or for another account.
-
-This is intentionally *not* Razorpay's native recurring Subscriptions API — each successful payment buys a flat 30-day period with no auto-renewal. Simpler to build and test; upgrading to real recurring billing later is a contained change in [`backend/src/billing/`](backend/src/billing/).
-
-`POST /billing/webhook` verifies Razorpay's signature and **also activates the plan** on `order.paid` / `payment.captured`, so a customer who pays and closes the tab before the redirect still gets upgraded. Each order activates a plan **at most once** (a `Payment` row with a unique order id), so the webhook and `/billing/verify` can both arrive safely, and replaying an old payment can't renew a plan for free. To use it in production, add a webhook in the Razorpay dashboard pointing at `https://<your-domain>/billing/webhook` and set its secret as `RAZORPAY_WEBHOOK_SECRET`.
+Freelancer accepts UPI only. Set `NEXT_PUBLIC_UPI_PAYMENT_EMAIL` to the mailbox that handles payment requests before starting or building the frontend. The pricing page invites customers to request merchant UPI details by email. See the [operator steps](backend/README.md#manual-upi-activation) for confirming payments and activating access.
 
 ---
 
@@ -280,13 +262,11 @@ This is intentionally *not* Razorpay's native recurring Subscriptions API — ea
 | `LLM_PROVIDER` | backend | `ollama` (default, free/local) or `anthropic` |
 | `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | backend | Ollama endpoint (default `localhost:11434`) / model (default `qwen2.5:1.5b`) |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | backend | Only used when `LLM_PROVIDER=anthropic` (paid API, default `claude-sonnet-5`) |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | backend | Billing checkout (free test-mode keys) |
-| `RAZORPAY_WEBHOOK_SECRET` | backend | Verifies `POST /billing/webhook` signatures (set when the webhook is created in the Razorpay dashboard) |
 | `PAGESPEED_API_KEY` | backend | Optional — enables the audit's slow-load check via Google PageSpeed Insights |
 | `BACKEND_URL` | frontend | Where `/api/proxy/*` forwards requests |
 | `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID` | frontend | Optional Google OAuth web client ID for Sheets export |
 
-### Google Sheets export setup
+### 📊 Google Sheets export setup
 
 Enable the Google Sheets API in the Google Cloud project that owns the OAuth client. Configure the OAuth consent screen and create a **Web application** client. Add `http://localhost:3000` to its authorized JavaScript origins for local testing, and add your Google account as a test user if the consent screen is in external testing mode. Add the client ID to `frontend/.env.local` as `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID`, then restart the frontend.
 
@@ -309,31 +289,61 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 
 ## Roadmap
 
+**🗺️ 75% complete** · 9 of 12 weeks done
+
+🟩🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜
+
+**2 weeks remaining** · Week 10 is complete.
+
 - [x] **Week 1** — Landing page, auth, search UI, database
 - [x] **Week 2** — Data collection pipeline, lead database
 - [x] **Week 3** — Opportunity scoring, CSV export
-- [x] **Week 4** — AI outreach message generator (cold email / LinkedIn / WhatsApp, free via local Ollama or Claude), Razorpay billing with monthly search limits
+- [x] **Week 4** — AI outreach message generator (cold email / LinkedIn / WhatsApp, free via local Ollama or Claude), paid plans with monthly search limits
 - [x] **Week 5** — Online Presence Audit (website age, mobile-friendliness, broken links), WhatsApp click-to-chat deep-link
 - [x] **Week 6** — Competitor benchmarking (top 2-3 local competitors per lead), Proposal Generator (AI scope + pricing proposal, built on Week 5's audit findings)
 - [x] **Week 7** — Multi-language outreach (Hindi/Gujarati/Tamil/Marathi), Lead status tracking (New/Contacted/Replied/Won/Lost + notes), Lead Lists (save leads into named, persistent lists), UI polish pass
-- [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof activation, webhook activation)
-- [ ] **Week 9** — Data quality: email finding, Instagram/Facebook detection, Google rating, filter by audit problem, Google Sheets export
-  - [x] Google star ratings appear on lead cards and in the CSV `rating` column for newly collected leads. Existing cached leads have a blank rating until recollected.
-  - [x] Run audit or Re-audit to find publicly listed emails and Instagram/Facebook profile links on the business homepage. Discovered contacts appear on the lead card and in CSV exports.
-  - [x] Export search results to a new Google Sheet with the same columns as CSV. Configure the Google OAuth client to enable the button.
-- [ ] **Private cloud beta (after Week 9)** — Deploy Lead Radar to GCP with an HTTPS URL. Verify sign-in, search, audits, and export on the hosted app, then invite a small group of freelance web developers.
-- [ ] **Week 10** — Prioritize a shareable audit report link so developers can show prospects the exact issues they found. Then finish the free trial, unified pricing with country-aware currency (USD default), international phone numbers, and terms and privacy pages.
-  - [ ] **Homepage search and demo** — After verifying the hosted beta, lead with the city and business category search. Add a **Try a sample** demo where visitors can select a sample lead, inspect a failed link, and edit an example outreach draft and quote without signing in or calling live APIs. Explain the workflow in three steps and repeat the free-search action near the footer.
-  - [ ] **Light and dark themes** — Put a theme toggle in the header, use the device preference on first visit, and remember the visitor's choice. Apply Lead Radar's teal palette across the homepage, search, lists, and pricing. Verify contrast and keyboard access on desktop and mobile.
-  - [ ] **Sample results preview** — Show a clearly labeled demo results table below the homepage search, with the sample city and category, result count, and a sample CSV download. Include business name, website, Google rating, opportunity score, and audit findings. Add public email when discovery is available. Selecting a row opens its sample audit, outreach, and proposal. Use a compact layout on mobile and explain that live searches are available on the Free plan without a payment card.
-  - [ ] **Comparison, pricing, and navigation** — Add a compact feature comparison with sourced claims, Free and Freelancer pricing cards tied to the published plans, an FAQ, and footer links for product, docs, and support. Add help content for the core workflow. Introduce a monthly/yearly selector when both billing options are available.
-  - [ ] **Customer proof and resources** — Publish testimonials from beta users with their permission. Add guides, update notes, lead-list pages, and affiliate information as the supporting content and programs become available.
+- [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof payment activation)
+- [x] **Week 9** — Google ratings, contact discovery, audit filters, and Sheets export.
+- [x] **Week 10** — Homepage demo and sample CSV, India city picker with recent searches and spelling suggestions, light and dark themes, landing-page pricing and FAQ, and draft Terms and Privacy pages.
+  - [x] Replace payment gateway checkout with manual UPI-only billing for Freelancer at ₹599 per 30 days.
+  - [x] Smoke-test sample selection, recent searches, and theme switching in the browser. Production setup is tracked in the [Launch backlog](#launch-backlog).
 - [ ] **Week 11** — Prioritize follow-up reminders if beta users need help tracking outreach. Add team accounts when customers need a shared pipeline.
-- [ ] **Week 12** — Prepare the hosted app for production with backups, error tracking, NestJS/Clerk upgrades, and end-to-end verification, including live checkout.
+- [ ] **Week 12** — Deploy Lead Radar to production on Google Cloud in Mumbai. Add error tracking, complete the NestJS and Clerk upgrades, and verify the full workflow before public launch.
+  - [ ] **Hosting and background jobs** — Deploy Next.js and NestJS on Cloud Run and PostgreSQL on Cloud SQL with backups. Move search and audit jobs from Bull and Redis to Cloud Tasks so Cloud Run can scale to zero. Verify job retries and database recovery before launch.
+  - [ ] **AI and integrations** — Use Gemini 4 Neon for outreach and proposals through Google Cloud's global model endpoint. Authenticate with the backend's Cloud Run service account. Configure Google Places, Clerk, Google Sheets export, and manual UPI payments for the hosted environment.
+  - [ ] **Domain and business email** — Complete the domain, inbox, and production URL setup in the [Launch backlog](#launch-backlog).
+  - [ ] **Launch budget** — Plan for about ₹1,500/month for GCP at zero clients. Allow ₹800–₹1,300/year for the domain and ₹190–₹640/month for one mailbox. At 100 generations, budget about ₹118 including GST for Neon if it is outside the hosting estimate. Set billing alerts and track Places requests and AI usage after launch.
+  - [ ] **Launch checks** — Verify HTTPS, Clerk sign-in, lead search, audits, outreach and proposals, CSV and Sheets exports, and the UPI payment and activation flow. Register the branded HTTPS origin for Sheets OAuth and confirm replies reach the business inbox before launch.
 - [ ] **Public launch** — Publish Lead Radar after production verification is complete.
+
+## Launch backlog
+
+Pick these up once the tool is ready and before public launch.
+
+- [ ] **Domain and website URL** — Choose a `.in` or `.com` domain, check its renewal price, and point the branded HTTPS URL to Cloud Run through Cloudflare. Use the final URL on the public pages.
+- [ ] **Business email** — Set up one Google Workspace mailbox and choose the `hello@`, `sales@`, and `support@` aliases. Set `NEXT_PUBLIC_SUPPORT_EMAIL` and `NEXT_PUBLIC_UPI_PAYMENT_EMAIL`. Verify the links and confirm that replies reach the inbox.
+- [ ] **Production sign-in and Google Sheets** — Configure Clerk and Google OAuth for the final HTTPS origin. Add the Lead Radar logo and public site and privacy URLs to Google’s consent screen, then test sign-in and Sheets export on the branded URL.
+- [ ] **Merchant UPI** — Confirm the Lead Radar merchant UPI ID and matching QR code. Run a ₹599 payment, verify the credit and transaction reference, and confirm activation grants 50 searches for 30 days.
+- [ ] **Terms and privacy** — Review the drafts after the business contact details are set. Confirm refund and data-retention terms before publishing the final pages.
 
 ---
 
-## License
+## Licenses and credits
 
-MIT — see [`LICENSE`](LICENSE).
+| Material | Copyright and license |
+| --- | --- |
+| Lead Radar AI code and documentation | Copyright © 2026, as stated in the [MIT license](LICENSE). |
+| India city and town dataset | Copyright © 2026 Kalyan Gupta. Adapted from [Indian Cities Data](https://github.com/kalyangupta12/indian-cities-data/tree/ce94ea75b7afdadac76de78dce4286ed11bdf82f) for the location picker. [MIT notice](frontend/data/india-cities.LICENSE.txt). |
+| Bundled Noto Emoji vectors | Copyright © 2013 Google, Inc. [Noto Emoji source](https://github.com/googlefonts/noto-emoji) · [Apache 2.0 notice](frontend/public/reactions/noto/LICENSE.txt). |
+| Animated Noto Emoji | Artwork by Google. Lead Radar displays the hosted animations. [Source](https://googlefonts.github.io/noto-emoji-animation/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
+
+### Community emote credits
+
+The app displays externally hosted community emotes. The links below identify their sources. Reuse terms for individual community emotes have not been verified.
+
+- **BetterTTV** · [Opportunity scoring](https://betterttv.com/emotes/5d38aaa592fc550c2d5996b8), [audit](https://betterttv.com/emotes/5d7eefb7c0652668c9e4d394), [outreach](https://betterttv.com/emotes/5b77ac3af7bddc567b1d5fb2), and [writing](https://betterttv.com/emotes/5ba6d5ba6ee0c23989d52b10).
+- **Emoji.gg** · [PepeInspect](https://cdn3.emoji.gg/emojis/7350-pepeinspect.png) and [PepePerfect](https://emoji.gg/emoji/182109-pepeperfect).
+- **Emotes.io** · [Pepe Chatting](https://emotes.io/discord-emoji/pepe_chatting.gif).
+- **Discord Directory** · [PepeWave](https://discord.directory/emojis/pepewave-8782).
+
+Frontend and backend dependencies carry their own license notices in their packages. The lockfiles record the versions used by [the frontend](frontend/package-lock.json) and [the backend](backend/package-lock.json).
