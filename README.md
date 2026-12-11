@@ -85,7 +85,6 @@ flowchart LR
         places["Google Places API"]
         web["Wayback Machine · PageSpeed<br/>lead websites"]
         llm["LLM<br/>Ollama or Anthropic"]
-        rzp["Razorpay"]
     end
 
     user --> ui
@@ -101,13 +100,11 @@ flowchart LR
     api --> pg
     api -- "website audit" --> web
     api -- "outreach + proposals" --> llm
-    api -- "orders" --> rzp
-    rzp -. "payment webhook" .-> api
 
     classDef store fill:#eef4ff,stroke:#4a6fa5,color:#1b2a41
     classDef ext fill:#f6f6f6,stroke:#999,color:#333,stroke-dasharray:4 3
     class redis,pg store
-    class clerk,places,web,llm,rzp ext
+    class clerk,places,web,llm ext
 ```
 
 A search enqueues a collection job in Redis. The worker fetches businesses from Google Places, computes an opportunity score for each, and upserts them into Postgres. The frontend polls the job until it's done, then renders the results and offers a CSV export. Audits, AI outreach and proposals, and billing run directly through the REST API. Every request from the frontend goes through the Next.js proxy, which attaches the user's Clerk token. CI and admin scripts use `x-api-key` instead.
@@ -242,15 +239,11 @@ The pricing page offers two plans in INR. Cached results do not count toward the
 | Free | ₹0 | 10 |
 | Freelancer | ₹599 | 50 |
 
-Each fresh search can return up to 20 business listings. **Free** is granted automatically on first use, requires no payment card, and refreshes every 30 days. **Freelancer** is a one-time payment for 30 days and expires unless purchased again. Existing Starter, Growth, and Agency plans keep their original allowances and expiry dates. Previously issued orders for those plans retain their original verification price.
+Each fresh search can return up to 20 business listings. **Free** is granted automatically on first use, requires no payment card, and refreshes every 30 days. **Freelancer** is a one-time payment for 30 days and expires unless purchased again. Existing Starter, Growth, and Agency plans keep their original allowances and expiry dates.
 
 Run `prisma migrate deploy` before starting the updated backend so the database can store Freelancer subscriptions and payments. `GET /billing/plans` lists both beta plans, with `purchasable` set to `false` for Free.
 
-Checkout for the paid tiers runs through Razorpay in **test mode** (free — no KYC or real payment method needed to build/test against it). Flow: `/pricing` → `POST /billing/checkout` creates a Razorpay order → Razorpay's Checkout widget collects a (fake, in test mode) payment → the client posts the result to `POST /billing/verify`, which checks the HMAC signature server-side and activates the plan for 30 days. What was bought, and for whom, is read from the Razorpay order itself (checkout records the plan and customer on the order) — never from the browser — so a payment for one plan can't be verified as a pricier one, or for another account.
-
-This is intentionally *not* Razorpay's native recurring Subscriptions API — each successful payment buys a flat 30-day period with no auto-renewal. Simpler to build and test; upgrading to real recurring billing later is a contained change in [`backend/src/billing/`](backend/src/billing/).
-
-`POST /billing/webhook` verifies Razorpay's signature and **also activates the plan** on `order.paid` / `payment.captured`, so a customer who pays and closes the tab before the redirect still gets upgraded. Each order activates a plan **at most once** (a `Payment` row with a unique order id), so the webhook and `/billing/verify` can both arrive safely, and replaying an old payment can't renew a plan for free. To use it in production, add a webhook in the Razorpay dashboard pointing at `https://<your-domain>/billing/webhook` and set its secret as `RAZORPAY_WEBHOOK_SECRET`.
+Freelancer accepts UPI only. Set `NEXT_PUBLIC_UPI_PAYMENT_EMAIL` to the mailbox that handles payment requests before starting or building the frontend. The pricing page invites customers to request merchant UPI details by email. See the [operator steps](backend/README.md#manual-upi-activation) for confirming payments and activating access.
 
 ---
 
@@ -269,8 +262,6 @@ This is intentionally *not* Razorpay's native recurring Subscriptions API — ea
 | `LLM_PROVIDER` | backend | `ollama` (default, free/local) or `anthropic` |
 | `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | backend | Ollama endpoint (default `localhost:11434`) / model (default `qwen2.5:1.5b`) |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | backend | Only used when `LLM_PROVIDER=anthropic` (paid API, default `claude-sonnet-5`) |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | backend | Billing checkout (free test-mode keys) |
-| `RAZORPAY_WEBHOOK_SECRET` | backend | Verifies `POST /billing/webhook` signatures (set when the webhook is created in the Razorpay dashboard) |
 | `PAGESPEED_API_KEY` | backend | Optional — enables the audit's slow-load check via Google PageSpeed Insights |
 | `BACKEND_URL` | frontend | Where `/api/proxy/*` forwards requests |
 | `NEXT_PUBLIC_GOOGLE_SHEETS_CLIENT_ID` | frontend | Optional Google OAuth web client ID for Sheets export |
@@ -307,20 +298,20 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 - [x] **Week 1** — Landing page, auth, search UI, database
 - [x] **Week 2** — Data collection pipeline, lead database
 - [x] **Week 3** — Opportunity scoring, CSV export
-- [x] **Week 4** — AI outreach message generator (cold email / LinkedIn / WhatsApp, free via local Ollama or Claude), Razorpay billing with monthly search limits
+- [x] **Week 4** — AI outreach message generator (cold email / LinkedIn / WhatsApp, free via local Ollama or Claude), paid plans with monthly search limits
 - [x] **Week 5** — Online Presence Audit (website age, mobile-friendliness, broken links), WhatsApp click-to-chat deep-link
 - [x] **Week 6** — Competitor benchmarking (top 2-3 local competitors per lead), Proposal Generator (AI scope + pricing proposal, built on Week 5's audit findings)
 - [x] **Week 7** — Multi-language outreach (Hindi/Gujarati/Tamil/Marathi), Lead status tracking (New/Contacted/Replied/Won/Lost + notes), Lead Lists (save leads into named, persistent lists), UI polish pass
-- [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof activation, webhook activation)
+- [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof payment activation)
 - [x] **Week 9** — Google ratings, contact discovery, audit filters, and Sheets export.
-- [ ] **Week 10** — Homepage demo with sample results and CSV export, India city picker with recent searches and spelling suggestions, and light/dark themes. Finalize Free and Freelancer pricing, FAQ, support links, and terms and privacy pages.
+- [ ] **Week 10** — Homepage demo with sample results and CSV export, India city picker with recent searches and spelling suggestions, and light/dark themes. Finalize Free and Freelancer pricing, FAQ, support links, and terms and privacy pages. Verify manual UPI payments and plan activation.
 - [ ] **Week 11** — Prioritize follow-up reminders if beta users need help tracking outreach. Add team accounts when customers need a shared pipeline.
 - [ ] **Week 12** — Deploy Lead Radar to production on Google Cloud in Mumbai. Add error tracking, complete the NestJS and Clerk upgrades, and verify the full workflow before public launch.
   - [ ] **Hosting and background jobs** — Deploy Next.js and NestJS on Cloud Run and PostgreSQL on Cloud SQL with backups. Move search and audit jobs from Bull and Redis to Cloud Tasks so Cloud Run can scale to zero. Verify job retries and database recovery before launch.
-  - [ ] **AI and integrations** — Use Gemini 4 Neon for outreach and proposals through Google Cloud's global model endpoint. Authenticate with the backend's Cloud Run service account. Configure Google Places, Clerk, Google Sheets export, and Razorpay test checkout for the hosted environment.
+  - [ ] **AI and integrations** — Use Gemini 4 Neon for outreach and proposals through Google Cloud's global model endpoint. Authenticate with the backend's Cloud Run service account. Configure Google Places, Clerk, Google Sheets export, and manual UPI payments for the hosted environment.
   - [ ] **Domain and business email** — Buy one standard `.in` or `.com` domain and check its annual renewal price. Route the branded app hostname to Cloud Run through a Cloudflare Worker. Set up one Google Workspace inbox with `hello@`, `sales@`, and `support@` aliases for manual follow-ups and support.
   - [ ] **Launch budget** — Plan for about ₹1,500/month for GCP at zero clients. Allow ₹800–₹1,300/year for the domain and ₹190–₹640/month for one mailbox. At 100 generations, budget about ₹118 including GST for Neon if it is outside the hosting estimate. Set billing alerts and track Places requests and AI usage after launch.
-  - [ ] **Launch checks** — Verify HTTPS, Clerk sign-in, lead search, audits, outreach and proposals, CSV and Sheets exports, and live checkout on the branded URL. Register the branded HTTPS origin for Sheets OAuth and confirm replies reach the business inbox before launch.
+  - [ ] **Launch checks** — Verify HTTPS, Clerk sign-in, lead search, audits, outreach and proposals, CSV and Sheets exports, and the UPI payment and activation flow. Register the branded HTTPS origin for Sheets OAuth and confirm replies reach the business inbox before launch.
 - [ ] **Public launch** — Publish Lead Radar after production verification is complete.
 
 ---

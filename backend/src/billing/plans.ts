@@ -1,7 +1,4 @@
-export const CHECKOUT_PLANS = ['FREELANCER'] as const;
-export type CheckoutPlan = typeof CHECKOUT_PLANS[number];
-export type Plan = 'FREE' | 'STARTER' | 'GROWTH' | 'AGENCY' | CheckoutPlan;
-export type PaidPlan = Exclude<Plan, 'FREE'>;
+export type Plan = 'FREE' | 'STARTER' | 'GROWTH' | 'AGENCY' | 'FREELANCER';
 
 export interface PlanConfig {
     label: string;
@@ -17,13 +14,5 @@ export const PLAN_CONFIG: Record<Plan, PlanConfig> = {
     GROWTH: { label: 'Growth', priceInPaise: 299900, searchLimit: 250 },
     AGENCY: { label: 'Agency', priceInPaise: 999900, searchLimit: null },
 };
-
-export function isPlan(value: unknown): value is Plan {
-    return value === 'FREE' || isPaidPlan(value);
-}
-
-export function isPaidPlan(value: unknown): value is PaidPlan {
-    return value === 'FREELANCER' || value === 'STARTER' || value === 'GROWTH' || value === 'AGENCY';
-}
 
 export const BILLING_PERIOD_DAYS = 30;

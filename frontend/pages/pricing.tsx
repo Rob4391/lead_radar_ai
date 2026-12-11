@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/router';
 import Link from 'next/link';
 
 interface PlanInfo {
@@ -19,28 +18,9 @@ interface PlanStatus {
     remaining: number | null;
 }
 
-declare global {
-    interface Window {
-        Razorpay: any;
-    }
-}
-
-function loadRazorpayScript(): Promise<void> {
-    return new Promise((resolve, reject) => {
-        if (window.Razorpay) return resolve();
-        const script = document.createElement('script');
-        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Failed to load Razorpay checkout script'));
-        document.body.appendChild(script);
-    });
-}
-
 export default function Pricing() {
-    const router = useRouter();
     const [plans, setPlans] = useState<PlanInfo[]>([]);
     const [status, setStatus] = useState<PlanStatus | null>(null);
-    const [busyPlan, setBusyPlan] = useState<string | null>(null);
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -61,57 +41,10 @@ export default function Pricing() {
             .catch((err: Error) => setError(`Could not load your plan status — ${err.message}`));
     }, []);
 
-    const subscribe = async ({ plan, label }: PlanInfo) => {
-        setBusyPlan(plan);
-        setError('');
-        try {
-            await loadRazorpayScript();
-
-            const checkoutRes = await fetch('/api/proxy/billing/checkout', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ plan }),
-            });
-            const order = await checkoutRes.json();
-            if (!checkoutRes.ok) throw new Error(order.message || 'Could not start checkout.');
-
-            const razorpay = new window.Razorpay({
-                key: order.keyId,
-                amount: order.amount,
-                currency: order.currency,
-                order_id: order.orderId,
-                name: 'Lead Radar',
-                description: `${label} plan`,
-                handler: async (response: any) => {
-                    try {
-                        const verifyRes = await fetch('/api/proxy/billing/verify', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                orderId: response.razorpay_order_id,
-                                paymentId: response.razorpay_payment_id,
-                                signature: response.razorpay_signature,
-                            }),
-                        });
-                        const result = await verifyRes.json();
-                        if (!verifyRes.ok) throw new Error(result.message || 'Payment verification failed.');
-                        router.push('/search');
-                    } catch (err: any) {
-                        setError(err.message || 'Payment verification failed.');
-                    } finally {
-                        setBusyPlan(null);
-                    }
-                },
-                modal: {
-                    ondismiss: () => setBusyPlan(null),
-                },
-            });
-            razorpay.open();
-        } catch (err: any) {
-            setError(err.message || 'Something went wrong starting checkout.');
-            setBusyPlan(null);
-        }
-    };
+    const paymentEmail = process.env.NEXT_PUBLIC_UPI_PAYMENT_EMAIL?.trim();
+    const paymentLink = paymentEmail
+        ? `mailto:${paymentEmail}?subject=${encodeURIComponent('Freelancer UPI payment')}&body=${encodeURIComponent('Please send me the Lead Radar merchant UPI payment details.\n\nMy Lead Radar sign-in email: ')}`
+        : null;
 
     return (
         <div className="min-h-screen bg-gradient-to-b from-brand-50 via-canvas to-canvas">
@@ -130,7 +63,7 @@ export default function Pricing() {
                     <p className="mt-6 rounded-lg border border-brand-100 bg-brand-50 px-4 py-2 text-sm text-brand-700">
                         Current plan: <strong>{status.planLabel ?? status.plan}</strong> ({status.status === 'ACTIVE' ? 'active' : 'expired'}) ·{' '}
                         {status.searchLimit === null ? 'unlimited searches' : `${status.remaining} of ${status.searchLimit} searches left this period`}
-                        {status.plan === 'FREE' && ' — every account gets this automatically, no payment needed. Upgrade below for more searches.'}
+                        {status.plan === 'FREE' && ' — every account gets this automatically, no payment needed. See the Freelancer plan below for more searches.'}
                     </p>
                 )}
 
@@ -148,14 +81,17 @@ export default function Pricing() {
                                 {p.searchLimit === null ? 'Unlimited new searches' : `${p.searchLimit} new searches every ${p.periodDays} days`}
                             </p>
                             <p className="mt-2 text-sm text-slate-600">
-                                {p.purchasable ? `One payment for ${p.periodDays} days. Renew manually when you need another period.` : 'Included with your account. No payment card required.'}
+                                {p.purchasable ? `Pay by UPI for ${p.periodDays} days. We activate your plan after confirming payment. Renew manually.` : 'Included with your account.'}
                             </p>
                             <div className="mt-auto pt-6">
                                 {p.purchasable ? (
-                                    <button className="btn disabled:cursor-not-allowed disabled:opacity-50"
-                                        disabled={busyPlan !== null} onClick={() => subscribe(p)}>
-                                        {busyPlan === p.plan ? 'Opening checkout…' : status?.plan === p.plan ? 'Renew Freelancer' : 'Get Freelancer'}
-                                    </button>
+                                    paymentLink ? (
+                                        <a className="btn" href={paymentLink}>
+                                            {status?.plan === p.plan ? 'Request UPI renewal' : 'Request UPI payment details'}
+                                        </a>
+                                    ) : (
+                                        <p className="text-sm text-slate-600">UPI payments are currently unavailable.</p>
+                                    )
                                 ) : (
                                     <Link className="btn-outline" href="/">Search leads</Link>
                                 )}
@@ -163,8 +99,6 @@ export default function Pricing() {
                         </div>
                     ))}
                 </section>
-
-                <p className="mt-6 text-center text-xs text-slate-400">Payments processed by Razorpay. Test mode — no real charges.</p>
             </div>
         </div>
     );

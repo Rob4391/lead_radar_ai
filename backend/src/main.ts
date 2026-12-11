@@ -9,7 +9,6 @@ import { PlacesService } from './places/places.service';
 import { LeadCollectionProcessor } from './jobs/lead-collection.processor';
 import { OutreachService } from './outreach/outreach.service';
 import { BillingController } from './billing/billing.controller';
-import { RazorpayService } from './billing/razorpay.service';
 import { SubscriptionService } from './billing/subscription.service';
 import { AuditService } from './audit/audit.service';
 import { ProposalService } from './proposal/proposal.service';
@@ -41,12 +40,12 @@ import { ListsService } from './lists/lists.service';
         ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
     ],
     controllers: [LeadsController, BillingController, ListsController],
-    providers: [LeadsService, PlacesService, LeadCollectionProcessor, OutreachService, RazorpayService, SubscriptionService, AuditService, ProposalService, ListsService],
+    providers: [LeadsService, PlacesService, LeadCollectionProcessor, OutreachService, SubscriptionService, AuditService, ProposalService, ListsService],
 })
 class AppModule { }
 
 async function bootstrap() {
-    const app = await NestFactory.create(AppModule, { rawBody: true });
+    const app = await NestFactory.create(AppModule);
     app.use(helmet());
     // The browser talks to Next.js, which calls this API server-to-server, so
     // only our own frontend origin(s) ever need CORS access.

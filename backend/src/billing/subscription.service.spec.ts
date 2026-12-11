@@ -14,11 +14,15 @@ const mockPrisma = {
                 periodStart: null,
                 currentPeriodEnd: null,
                 searchesThisPeriod: 0,
-                lastRazorpayOrderId: null,
+                lastPaymentOrderId: null,
                 ...data,
             };
             store[data.userId] = row;
             return Promise.resolve(row);
+        }),
+        upsert: jest.fn(({ where: { userId }, create, update }: any) => {
+            if (!store[userId]) return mockPrisma.subscription.create({ data: create });
+            return mockPrisma.subscription.update({ where: { userId }, data: update });
         }),
         update: jest.fn(({ where: { userId, id }, data }: any) => {
             const key = userId ?? Object.keys(store).find((k) => store[k].id === id);
@@ -77,7 +81,7 @@ describe('SubscriptionService', () => {
             periodStart: null,
             currentPeriodEnd: null,
             searchesThisPeriod: 0,
-            lastRazorpayOrderId: null,
+            lastPaymentOrderId: null,
         };
 
         const status = await service.getStatus('user_legacy');

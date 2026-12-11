@@ -127,14 +127,13 @@ model Subscription {
   currentPeriodEnd    DateTime?
   searchesThisPeriod  Int @default(0)
 
-  lastRazorpayOrderId String?
+  lastPaymentOrderId String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
-// One row per Razorpay order that has activated a plan. The unique orderId is
-// what stops the same payment being replayed to renew a plan for free, and
-// lets /billing/verify and the webhook both fire without double-activating.
+// One row per payment order that has activated a plan. The unique orderId is
+// what stops the same payment from activating a plan twice.
 model Payment {
   id        Int      @id @default(autoincrement())
   orderId   String   @unique
