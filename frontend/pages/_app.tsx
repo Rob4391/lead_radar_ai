@@ -1,5 +1,6 @@
 import '../styles/globals.css'
 import type { AppProps } from 'next/app'
+import Link from 'next/link'
 import { ClerkProvider, SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from '@clerk/nextjs'
 import ThemeToggle from '../components/ThemeToggle'
 import { ReactionMotionProvider, ReactionMotionToggle } from '../components/ReactionEmote'
@@ -40,6 +41,13 @@ export default function App({ Component, pageProps, router }: AppProps) {
                     </SignedIn>
                 </header>
                 <Component {...pageProps} />
+                <footer className="border-t border-slate-100 bg-surface px-6 py-5 text-sm text-slate-600">
+                    <nav aria-label="Help and legal" className="mx-auto flex max-w-5xl flex-wrap justify-center gap-x-6 gap-y-2">
+                        <Link href="/help" className="hover:underline">Help and FAQ</Link>
+                        <Link href="/terms" className="hover:underline">Terms</Link>
+                        <Link href="/privacy" className="hover:underline">Privacy</Link>
+                    </nav>
+                </footer>
             </ReactionMotionProvider>
         </ClerkProvider>
     )

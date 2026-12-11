@@ -304,7 +304,10 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 - [x] **Week 7** — Multi-language outreach (Hindi/Gujarati/Tamil/Marathi), Lead status tracking (New/Contacted/Replied/Won/Lost + notes), Lead Lists (save leads into named, persistent lists), UI polish pass
 - [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof payment activation)
 - [x] **Week 9** — Google ratings, contact discovery, audit filters, and Sheets export.
-- [ ] **Week 10** — Homepage demo with sample results and CSV export, India city picker with recent searches and spelling suggestions, and light/dark themes. Finalize Free and Freelancer pricing, FAQ, support links, and terms and privacy pages. Verify manual UPI payments and plan activation.
+- [ ] **Week 10** — Homepage demo with sample results and CSV export, India city picker with recent searches and spelling suggestions, and light/dark themes. Finalize Free and Freelancer pricing, FAQ, support, terms, and privacy.
+  - [x] Replace payment gateway checkout with manual UPI-only billing for Freelancer at ₹599 per 30 days.
+  - [ ] Verify the merchant payment, transaction reference, and 30-day plan activation end to end.
+  - [ ] Configure `NEXT_PUBLIC_SUPPORT_EMAIL`, review the legal drafts for launch, and smoke-test the Week 10 flow.
 - [ ] **Week 11** — Prioritize follow-up reminders if beta users need help tracking outreach. Add team accounts when customers need a shared pipeline.
 - [ ] **Week 12** — Deploy Lead Radar to production on Google Cloud in Mumbai. Add error tracking, complete the NestJS and Clerk upgrades, and verify the full workflow before public launch.
   - [ ] **Hosting and background jobs** — Deploy Next.js and NestJS on Cloud Run and PostgreSQL on Cloud SQL with backups. Move search and audit jobs from Bull and Redis to Cloud Tasks so Cloud Run can scale to zero. Verify job retries and database recovery before launch.
