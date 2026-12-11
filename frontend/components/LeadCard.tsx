@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { parseInstagramLink } from '../lib/instagram-profile';
 import { ReactionEmote, type Reaction } from './ReactionEmote';
 
 interface OutreachMessages {
@@ -248,7 +249,10 @@ export default function LeadCard({ lead, onAudit, hidden }: {
     const [isAuditing, setIsAuditing] = useState(false);
     const [auditError, setAuditError] = useState('');
     const emails = audit?.emails ?? lead.emails ?? [];
-    const instagram = audit?.instagram ?? lead.instagram;
+    const websiteInstagram = parseInstagramLink(lead.website);
+    const instagram = websiteInstagram?.profileUrl
+        ?? parseInstagramLink(audit?.instagram)?.profileUrl
+        ?? parseInstagramLink(lead.instagram)?.profileUrl;
     const facebook = audit?.facebook ?? lead.facebook;
 
     const runAudit = async (force = false) => {
@@ -396,7 +400,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                     </span>
                 </div>
             )}
-            {lead.website && (
+            {lead.website && !websiteInstagram && (
                 <a className="mt-3 inline-block text-sm font-medium text-brand-700 hover:underline" href={lead.website} target="_blank" rel="noreferrer">
                     {lead.website}
                 </a>
@@ -408,7 +412,7 @@ export default function LeadCard({ lead, onAudit, hidden }: {
                             {email}
                         </a>
                     ))}
-                    {instagram?.startsWith('https://www.instagram.com/') && (
+                    {instagram && (
                         <a className="hover:underline" href={instagram} target="_blank" rel="noreferrer">Instagram</a>
                     )}
                     {facebook?.startsWith('https://www.facebook.com/') && (
