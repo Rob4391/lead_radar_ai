@@ -293,7 +293,7 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 
 🟩🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜
 
-**3 weeks remaining** · Week 10 is in progress.
+**2 weeks remaining** · Week 10 is complete.
 
 - [x] **Week 1** — Landing page, auth, search UI, database
 - [x] **Week 2** — Data collection pipeline, lead database
@@ -304,9 +304,9 @@ CI runs both on every push/PR to `main` — see [`.github/workflows/ci-prisma-ba
 - [x] **Week 7** — Multi-language outreach (Hindi/Gujarati/Tamil/Marathi), Lead status tracking (New/Contacted/Replied/Won/Lost + notes), Lead Lists (save leads into named, persistent lists), UI polish pass
 - [x] **Week 8** — Security & data isolation: per-user outreach/proposals/status/notes, SSRF-safe website audit, input validation, per-user rate limits, security headers, locked CORS, production-safe admin key, billing fixes (plan read from the order, replay-proof payment activation)
 - [x] **Week 9** — Google ratings, contact discovery, audit filters, and Sheets export.
-- [ ] **Week 10** — Homepage demo and sample CSV, India city picker with recent searches and spelling suggestions, light and dark themes, Free and Freelancer pricing, FAQ, and draft Terms and Privacy pages.
+- [x] **Week 10** — Homepage demo and sample CSV, India city picker with recent searches and spelling suggestions, light and dark themes, landing-page pricing and FAQ, and draft Terms and Privacy pages.
   - [x] Replace payment gateway checkout with manual UPI-only billing for Freelancer at ₹599 per 30 days.
-  - [ ] Smoke-test sample selection, recent searches, and theme switching in the browser. Production setup is tracked in the [Launch backlog](#launch-backlog).
+  - [x] Smoke-test sample selection, recent searches, and theme switching in the browser. Production setup is tracked in the [Launch backlog](#launch-backlog).
 - [ ] **Week 11** — Prioritize follow-up reminders if beta users need help tracking outreach. Add team accounts when customers need a shared pipeline.
 - [ ] **Week 12** — Deploy Lead Radar to production on Google Cloud in Mumbai. Add error tracking, complete the NestJS and Clerk upgrades, and verify the full workflow before public launch.
   - [ ] **Hosting and background jobs** — Deploy Next.js and NestJS on Cloud Run and PostgreSQL on Cloud SQL with backups. Move search and audit jobs from Bull and Redis to Cloud Tasks so Cloud Run can scale to zero. Verify job retries and database recovery before launch.
